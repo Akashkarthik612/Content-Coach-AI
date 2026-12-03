@@ -6,7 +6,7 @@ import json
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.dialects.postgresql import insert
 
 from backend.agent_tools.models import AgentDocument, GoogleDocsConnection
@@ -15,6 +15,8 @@ from backend.agent_tools.rendering import render_report
 from backend.ai.tools.sources import sources_allowed
 from backend.core.database import SessionLocal
 from backend.knowledge.credentials import TokenCipher
+from backend.workspaces.audiences import chat_access
+from backend.workspaces.models import ChatMessage, Conversation
 from backend.workspaces.service import fail, member
 
 
@@ -53,6 +55,8 @@ def _authorized(db, row):
     from backend.workspaces.runtime import configuration_context
 
     member(db, row.workspace_id, row.created_by)
+    if row.message_id and not db.scalar(select(visible_message_ids(row.workspace_id, row.created_by).where(ChatMessage.id == row.message_id).exists())):
+        raise ToolServiceError("document_not_found")
     version = db.get(AgentVersion, row.agent_version_id)
     agent = db.get(AgentConfiguration, version.agent_id) if version else None
     if not agent or "create_google_doc" not in agent.enabled_tools:
@@ -242,8 +246,18 @@ async def create_document(ctx, payload):
     return result
 
 
-def list_documents(db, workspace_id, message_ids=None, run_id=None):
+def visible_message_ids(workspace_id, user_id):
+    return (
+        select(ChatMessage.id)
+        .join(Conversation, Conversation.id == ChatMessage.conversation_id)
+        .where(Conversation.workspace_id == workspace_id, chat_access(user_id))
+    )
+
+
+def list_documents(db, workspace_id, message_ids=None, run_id=None, viewer_id=None):
     query = select(AgentDocument).where(AgentDocument.workspace_id == workspace_id)
+    if viewer_id is not None:
+        query = query.where(or_(AgentDocument.message_id.is_(None), AgentDocument.message_id.in_(visible_message_ids(workspace_id, viewer_id))))
     if message_ids is not None:
         if not message_ids:
             return []

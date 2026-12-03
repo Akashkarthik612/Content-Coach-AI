@@ -6,6 +6,9 @@ import { fixture, french } from './fixtures'
 async function replay(page: Page, snapshot = fixture()) {
   const data = structuredClone(snapshot)
   const reviews: any[] = []
+  const created: any[] = []
+  const sent: any[] = []
+  const teams = [{ id: 'marketing', name: 'Marketing', is_member: true }, { id: 'sales', name: 'Sales', is_member: false }]
   await page.addInitScript(user => localStorage.setItem('user_id', user), data.workspace.user_id)
   await page.route(url => url.pathname === '/api/workspaces' || url.pathname.startsWith('/api/workspaces/'), async route => {
     const url = new URL(route.request().url())
@@ -14,6 +17,12 @@ async function replay(page: Page, snapshot = fixture()) {
       const body = route.request().postDataJSON(); reviews.push(body)
       data.run.status = body.action === 'approve' ? 'approved' : body.action === 'reject' ? 'rejected' : 'queued'
       return route.fulfill({ json: { id: data.run.id, status: 'queued' } })
+    }
+    if (route.request().method() === 'POST' && tail[1] === 'conversations') {
+      const payload = route.request().postDataJSON()
+      if (tail.at(-1) === 'messages') { sent.push(payload); return route.fulfill({ status: 202, json: { status: 'running' } }) }
+      created.push(payload)
+      return route.fulfill({ status: 201, json: { id: 'new-chat', ...payload } })
     }
     let body: any
     if (!tail.length) body = [{ id: data.workspace.id, name: data.workspace.name, role: data.workspace.role }]
@@ -24,16 +33,24 @@ async function replay(page: Page, snapshot = fixture()) {
       { name: 'web_search', label: 'Search the web', description: 'Public research with Tavily.', effect: 'read', configured: true },
       { name: 'create_google_doc', label: 'Create Google documents', description: 'Create a document in your Google account.', effect: 'create', configured: true },
     ], google_docs: { configured: true, connected: false } }
+    else if (tail[1] === 'teams') body = teams
     else if (tail[1] === 'agents') body = data.agents
     else if (tail[1] === 'workflows') body = tail.length === 2 ? data.runs : data.run
-    else if (tail[1] === 'conversations') body = tail.length === 2 ? data.conversations : { id: 'chat-1', messages: [{ id: 'message-1', role: 'assistant', agent_handle: data.agents[0].handle, agent_version: 2, content: french, status: 'ok', steps: [], artifacts: data.run.artifacts || [], sources: data.run.state.product.sources, created_at: '2026-11-18T10:00:00Z' }] }
+    else if (tail[1] === 'conversations' && tail[2] === 'new-chat') body = {
+      id: 'new-chat', scope: 'cross_team', teams, messages: [{
+        id: 'chart', role: 'assistant', agent_handle: data.agents[0].handle, output_kind: 'chart', status: 'ok',
+        content: 'Pilot usage.\n\n```json\n' + JSON.stringify({ title: 'Adoption', unit: 'Accounts', rows: [{ label: 'Adopted', value: 8 }, { label: 'Eligible', value: 12 }] }) + '\n```',
+        sources: [], steps: [], created_at: '2026-11-18T10:00:00Z',
+      }],
+    }
+    else if (tail[1] === 'conversations') body = tail.length === 2 ? data.conversations.map(item => ({ scope: 'personal', ...item })) : { id: 'chat-1', messages: [{ id: 'message-1', role: 'assistant', agent_handle: data.agents[0].handle, agent_version: 2, content: french, status: 'ok', steps: [], artifacts: data.run.artifacts || [], sources: data.run.state.product.sources, created_at: '2026-11-18T10:00:00Z' }] }
     else return route.fulfill({ status: 404, json: { detail: 'Unknown replay route' } })
     return route.fulfill({ json: body })
   })
   await page.goto(`/demo?workspace=${data.workspace.id}&view=workflow&run=${data.run.id}`)
   await expect(page.getByRole('tabpanel')).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
-  return { data, reviews }
+  return { data, reviews, created, sent }
 }
 
 for (const width of [1920, 1280, 1024]) {
@@ -140,8 +157,8 @@ test('run presentation accepts another agent role without fixed team names', asy
 test('conversation replies use the same clean renderer', async ({ page }) => {
   await replay(page)
   await page.getByRole('button', { name: 'Questions sur les entretiens', exact: true }).click()
-  await expect(page.locator('.demo-message .demo-output strong').first()).toHaveText('rendre les décisions compréhensibles')
-  await expect(page.locator('.demo-message pre code')).toContainText('// Ce commentaire appartient au code.')
+  await expect(page.locator('.honne-message .demo-output strong').first()).toHaveText('rendre les décisions compréhensibles')
+  await expect(page.locator('.honne-message pre code')).toContainText('// Ce commentaire appartient au code.')
 })
 
 test('authentication gate remains in place', async ({ page }) => {
@@ -155,6 +172,7 @@ test('any user-created agent can opt into web search and Google Docs', async ({ 
   await page.getByRole('button', { name: 'Agents', exact: false }).first().click()
   await page.getByRole('button', { name: 'Create agent', exact: true }).click()
   const builder = page.getByRole('dialog').last()
+  await builder.getByText('Advanced', { exact: true }).click()
   await expect(builder.getByRole('checkbox', { name: 'Search the web' })).not.toBeChecked()
   await expect(builder.getByRole('checkbox', { name: 'Create Google documents' })).not.toBeChecked()
   await builder.getByRole('checkbox', { name: 'Search the web' }).check()
@@ -186,13 +204,14 @@ test('Google Docs consent restores the unfinished agent and original workspace v
   await page.getByRole('button', { name: 'Create agent', exact: true }).click()
   let builder = page.getByRole('dialog').last()
   await builder.getByRole('textbox', { name: 'Name', exact: true }).fill('Custom research reporter')
-  await builder.getByRole('textbox', { name: 'System instructions', exact: true }).fill('Write a sourced research report when requested.')
+  await builder.getByRole('textbox', { name: 'Instructions', exact: true }).fill('Write a sourced research report when requested.')
+  await builder.getByText('Advanced', { exact: true }).click()
   await builder.getByRole('checkbox', { name: 'Create Google documents' }).check()
   await builder.getByRole('button', { name: 'Connect Google Docs', exact: true }).click()
   await expect(page).toHaveURL(/view=workflow&run=run-1&docs=connected/)
   builder = page.getByRole('dialog').last()
   await expect(builder.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Custom research reporter')
-  await expect(builder.getByRole('textbox', { name: 'System instructions', exact: true })).toHaveValue('Write a sourced research report when requested.')
+  await expect(builder.getByRole('textbox', { name: 'Instructions', exact: true })).toHaveValue('Write a sourced research report when requested.')
   await expect(builder.getByRole('checkbox', { name: 'Create Google documents' })).toBeChecked()
   await builder.getByRole('group', { name: 'Tools', exact: true }).scrollIntoViewIfNeeded()
   await page.screenshot({ path: resolve(process.cwd(), '../reports/agent-tool-settings.png') })
@@ -211,4 +230,23 @@ test('a failed report can be retried and become a real document link', async ({ 
   await expect(page.getByRole('link', { name: 'Open in Google Docs' })).toHaveAttribute('href', 'https://docs.google.com/document/d/retried-document/edit')
   await page.getByRole('region', { name: 'Generated documents' }).scrollIntoViewIfNeeded()
   await page.screenshot({ path: resolve(process.cwd(), '../reports/generated-report.png') })
+})
+
+
+test('cross-team chat sends the named audience and opens its bar chart preview', async ({ page }) => {
+  const { created, sent } = await replay(page)
+  await page.getByRole('button', { name: 'Cross-team', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Questions sur les entretiens' })).toHaveCount(0)
+  await page.getByLabel('Sales', { exact: true }).check()
+  await page.getByRole('textbox', { name: 'Message an agent' }).fill('Chart pilot adoption')
+  await page.getByRole('button', { name: 'Send message' }).click()
+  const preview = page.getByRole('complementary', { name: 'Result preview' })
+  await expect(preview.getByRole('heading', { name: 'Adoption' })).toBeVisible()
+  await expect(preview.getByRole('row', { name: 'Adopted 8' })).toBeVisible()
+  expect(created[0]).toMatchObject({ scope: 'cross_team', team_ids: ['marketing', 'sales'] })
+  expect(sent[0]).toMatchObject({ output_kind: 'chart' })
+  await preview.getByRole('button', { name: 'Close result preview' }).click()
+  await expect(preview).toHaveCount(0)
+  await page.getByRole('button', { name: 'Open bar chart' }).click()
+  await expect(preview).toBeVisible()
 })

@@ -22,11 +22,14 @@ from backend.core.database import get_db
 from backend.knowledge.models import KnowledgeDocument, KnowledgeSource
 from backend.knowledge.permissions import WorkspaceKnowledgeScope
 from backend.knowledge.sync import run_sync_in_background
-from backend.workspaces import chat, service, workflow
+from backend.workspaces import audiences, chat, service, workflow
 from backend.workspaces.evaluation import router as evaluation_router
 from backend.workspaces.models import (
     AgentVersion,
     Conversation,
+    ConversationTeam,
+    Team,
+    TeamMember,
     WorkflowReview,
     WorkflowRun,
     WorkflowStep,
@@ -44,6 +47,7 @@ from backend.workspaces.schemas import (
     PreviewIn,
     ReviewIn,
     ShareIn,
+    TeamIn,
     WorkflowIn,
     WorkspaceIn,
 )
@@ -132,6 +136,66 @@ def add_member(
     db.add(WorkspaceMember(workspace_id=workspace_id, user_id=employee.id, role=body.role))
     commit(db)
     return service.members_json(db, workspace_id)
+
+
+@router.get("/{workspace_id}/teams")
+def list_teams(workspace_id: UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    membership = service.member(db, workspace_id, user.id)
+    teams = db.scalars(select(Team).where(Team.workspace_id == workspace_id).order_by(Team.name)).all()
+    members = {}
+    for row in db.scalars(select(TeamMember).where(TeamMember.workspace_id == workspace_id)):
+        members.setdefault(row.team_id, []).append(row.user_id)
+    return [
+        {"id": team.id, "name": team.name, "is_member": user.id in members.get(team.id, []),
+         "member_ids": members.get(team.id, []) if membership.role == "admin" else []}
+        for team in teams
+    ]
+
+
+@router.post("/{workspace_id}/teams", status_code=201)
+def create_team(
+    workspace_id: UUID, body: TeamIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    return save_team(workspace_id, body, None, user, db)
+
+
+@router.put("/{workspace_id}/teams/{team_id}")
+def save_team(
+    workspace_id: UUID,
+    body: TeamIn,
+    team_id: UUID,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    service.member(db, workspace_id, user.id, admin=True)
+    # Serialize edits and reject stale membership identities through composite foreign keys.
+    db.scalar(select(Workspace).where(Workspace.id == workspace_id).with_for_update())
+    member_ids = set(body.member_ids)
+    current_ids = set(db.scalars(select(WorkspaceMember.user_id).where(WorkspaceMember.workspace_id == workspace_id)))
+    if not member_ids <= current_ids:
+        service.fail(422, "team_member_not_in_workspace")
+    team = db.get(Team, team_id) if team_id else Team(workspace_id=workspace_id, name=body.name)
+    if team is None or team.workspace_id != workspace_id:
+        service.fail(404, "team_not_found")
+    team.name = body.name
+    db.add(team)
+    # Give new teams their ID before creating membership rows.
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        service.fail(409, "workspace_configuration_conflict")
+    existing = {
+        row.user_id: row for row in db.scalars(
+            select(TeamMember).where(TeamMember.workspace_id == workspace_id, TeamMember.team_id == team.id)
+        )
+    }
+    for user_id in existing.keys() - member_ids:
+        db.delete(existing[user_id])
+    for user_id in member_ids - existing.keys():
+        db.add(TeamMember(workspace_id=workspace_id, team_id=team.id, user_id=user_id))
+    commit(db)
+    return {"id": team.id, "name": team.name, "is_member": user.id in member_ids, "member_ids": sorted(member_ids)}
 
 
 @router.get("/{workspace_id}/knowledge")
@@ -234,12 +298,17 @@ def sync_shared_source(
 
 @router.get("/{workspace_id}/agents")
 def list_agents(workspace_id: UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    service.member(db, workspace_id, user.id)
+    membership = service.member(db, workspace_id, user.id)
+    access = service.agent_access(user.id)
     return [
-        service.agent_json(row)
-        for row in db.scalars(
-            select(AgentConfiguration)
-            .where(AgentConfiguration.workspace_id == workspace_id, AgentConfiguration.archived_at.is_(None))
+        {**service.agent_json(row), "can_use": can_use}
+        for row, can_use in db.execute(
+            select(AgentConfiguration, access)
+            .where(
+                AgentConfiguration.workspace_id == workspace_id,
+                AgentConfiguration.archived_at.is_(None),
+                True if membership.role == "admin" else access,
+            )
             .order_by(AgentConfiguration.handle)
         )
     ]
@@ -355,10 +424,19 @@ def create_conversation(
     db: Session = Depends(get_db),
 ):
     service.member(db, workspace_id, user.id)
-    row = Conversation(workspace_id=workspace_id, title=body.title, created_by=user.id)
+    if body.team_ids:
+        teams = set(db.scalars(select(Team.id).where(Team.workspace_id == workspace_id, Team.id.in_(body.team_ids))))
+        if teams != set(body.team_ids):
+            service.fail(422, "team_not_found")
+        if not db.scalar(select(audiences.team_membership(workspace_id, body.team_ids[0], user.id))):
+            service.fail(403, "home_team_membership_required")
+    row = Conversation(workspace_id=workspace_id, title=body.title, created_by=user.id, scope=body.scope)
     db.add(row)
+    db.flush()
+    for position, team_id in enumerate(body.team_ids):
+        db.add(ConversationTeam(workspace_id=workspace_id, conversation_id=row.id, team_id=team_id, position=position))
     commit(db)
-    return {"id": row.id, "title": row.title, "created_by": row.created_by, "updated_at": row.updated_at}
+    return audiences.conversation_json(db, [row])[0]
 
 
 @router.get("/{workspace_id}/conversations")
@@ -366,15 +444,13 @@ def list_conversations(
     workspace_id: UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
     service.member(db, workspace_id, user.id)
-    return [
-        {"id": r.id, "title": r.title, "created_by": r.created_by, "updated_at": r.updated_at}
-        for r in db.scalars(
-            select(Conversation)
-            .where(Conversation.workspace_id == workspace_id)
-            .order_by(Conversation.updated_at.desc())
-            .limit(100)
-        )
-    ]
+    rows = db.scalars(
+        select(Conversation)
+        .where(Conversation.workspace_id == workspace_id, audiences.chat_access(user.id))
+        .order_by(Conversation.updated_at.desc())
+        .limit(100)
+    ).all()
+    return audiences.conversation_json(db, rows)
 
 
 @router.get("/{workspace_id}/conversations/{conversation_id}")
@@ -385,7 +461,7 @@ def get_conversation(
     db: Session = Depends(get_db),
 ):
     service.member(db, workspace_id, user.id)
-    row = chat.conversation(db, workspace_id, conversation_id)
+    row = chat.conversation(db, workspace_id, conversation_id, user.id)
     chat.expire_messages(db, conversation_id)
     commit(db)
     messages = db.execute(
@@ -398,8 +474,7 @@ def get_conversation(
     for document in generated_documents(db, workspace_id, message_ids=[message.id for message, _ in messages]):
         artifacts.setdefault(document["message_id"], []).append(document)
     return {
-        "id": row.id,
-        "title": row.title,
+        **audiences.conversation_json(db, [row])[0],
         "messages": [
             {**chat.message_json(message), "agent_version": version,
              "artifacts": artifacts.get(str(message.id), [])}
@@ -419,7 +494,7 @@ def post_message(
     db: Session = Depends(get_db),
 ):
     access = knowledge(request)
-    message_id, attempt_id = chat.start_turn(db, workspace_id, user.id, conversation_id, body.message)
+    message_id, attempt_id = chat.start_turn(db, workspace_id, user.id, conversation_id, body.message, body.output_kind)
     commit(db)
     background.add_task(chat.run_turn, access, message_id, attempt_id)
     return {"message_id": message_id, "status": "running"}

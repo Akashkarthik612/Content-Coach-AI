@@ -27,6 +27,11 @@ class MemberIn(Input):
     role: Literal["admin", "member"] = "member"
 
 
+class TeamIn(Input):
+    name: TextInput = Field(max_length=100)
+    member_ids: list[UUID] = Field(min_length=1, max_length=100)
+
+
 class ShareIn(Input):
     source_id: UUID
     # None = explicitly share all current AND future documents; [] = no documents.
@@ -41,10 +46,13 @@ class AgentIn(Input):
     system_prompt: SystemPrompt
     guardrails: Guardrails = None
     model: AgentModel = AgentModel.GEMINI_FLASH
+    team_id: UUID | None = None
     workflow_role: WorkflowRole = "custom"
     source_ids: list[UUID] = Field(default_factory=list, max_length=200)
     document_ids: list[UUID] = Field(default_factory=list, max_length=200)
-    enabled_tools: list[ToolName] = Field(default_factory=lambda: ALL_TOOLS.copy(), max_length=len(TOOL_NAMES))
+    enabled_tools: list[ToolName] = Field(
+        default_factory=lambda: ALL_TOOLS.copy(), max_length=len(TOOL_NAMES)
+    )
 
     @field_validator("source_ids", "document_ids", "enabled_tools")
     @classmethod
@@ -62,11 +70,24 @@ class PreviewIn(Input):
 
 
 class ConversationIn(Input):
-    title: TextInput = Field(default="Company conversation", max_length=120)
+    title: TextInput = Field(default="New chat", max_length=120)
+    scope: Literal["personal", "cross_team"] = "personal"
+    team_ids: list[UUID] = Field(default_factory=list, max_length=10)
+
+    @model_validator(mode="after")
+    def validate_audience(self):
+        if self.scope == "personal" and self.team_ids:
+            raise ValueError("Personal chats have no team audience.")
+        if self.scope == "cross_team" and (
+            len(set(self.team_ids)) < 2 or len(set(self.team_ids)) != len(self.team_ids)
+        ):
+            raise ValueError("Select a home team and at least one different team.")
+        return self
 
 
 class MessageIn(Input):
     message: TextInput = Field(max_length=8000)
+    output_kind: Literal["answer", "draft", "report", "chart", "diagram"] = "answer"
 
 
 class WorkflowIn(Input):
@@ -103,7 +124,11 @@ class Fact(Input):
         max_length=12,
         description="Document IDs actually returned by this turn's knowledge tools. No invented IDs.",
     )
-    source_ids: list[str] = Field(default_factory=list, max_length=12, description="Recorded source IDs for web evidence; never invent references.")
+    source_ids: list[str] = Field(
+        default_factory=list,
+        max_length=12,
+        description="Recorded source IDs for web evidence; never invent references.",
+    )
 
     @model_validator(mode="after")
     def evidence_required(self):

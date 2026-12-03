@@ -20,7 +20,7 @@ from backend.core.database import SessionLocal
 from backend.knowledge.models import KnowledgeDocument, KnowledgeSource
 from backend.knowledge.permissions import WorkspaceKnowledgeScope, document_access
 from backend.workspaces.models import AgentVersion
-from backend.workspaces.service import fail, member
+from backend.workspaces.service import fail, member, require_agent_access
 
 AGENT_TIMEOUT_S = TURN_WORST_S + MAX_TOOL_CALLS * (60 - TOOL_TIMEOUT_S) + 15
 JOB_STALE_SECONDS = 3 * (AGENT_TIMEOUT_S + 30) + 120
@@ -55,6 +55,7 @@ def configuration_context(db, workspace_id, employee_id, version_id):
     agent = db.get(AgentConfiguration, version.agent_id) if version else None
     if agent is None or agent.workspace_id != workspace_id or agent.archived_at is not None:
         fail(409, "agent_unavailable")
+    require_agent_access(db, agent, employee_id)
     config = version.configuration
     scope = WorkspaceKnowledgeScope(
         workspace_id,

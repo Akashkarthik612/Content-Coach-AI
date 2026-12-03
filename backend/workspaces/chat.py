@@ -9,6 +9,7 @@ from sqlalchemy import select
 
 from backend.agents.models import AgentConfiguration
 from backend.ai.tools.sources import source_key
+from backend.workspaces.audiences import chat_access
 from backend.workspaces.models import ChatMessage, Conversation
 from backend.workspaces.runtime import (
     AGENT_TIMEOUT_S,
@@ -17,15 +18,23 @@ from backend.workspaces.runtime import (
     error_code,
     execute_agent,
 )
-from backend.workspaces.service import fail, get_agent, member, version_for
+from backend.workspaces.service import fail, get_agent, member, require_agent_access, version_for
 
 logger = logging.getLogger(__name__)
 MENTION = re.compile(r"^\s*@([a-z0-9][a-z0-9-]{1,29})(?![a-z0-9-])", re.IGNORECASE)
 
 
-def conversation(db, workspace_id, conversation_id, lock=False):
+OUTPUT_INSTRUCTIONS = {
+    "draft": "Write the requested draft in Markdown, ready for a person to review.",
+    "report": "Write the requested report in Markdown. Cite actual sources and flag unavailable data.",
+    "chart": 'Provide a short explanation and one fenced json block with {"title":"…","unit":"…","rows":[{"label":"…","value":0}]}. Use at most 12 distinct labels and only verified, nonnegative numbers on a common scale. Use the retrieval tools for source data; if data is unavailable omit the block and explain why.',
+    "diagram": 'Provide a short explanation and one fenced json block with {"title":"…","steps":["Step one","Step two"]}. Use 2–10 short labels in order. If the process cannot be determined, omit the block and explain why.',
+}
+
+
+def conversation(db, workspace_id, conversation_id, user_id, lock=False):
     query = select(Conversation).where(
-        Conversation.id == conversation_id, Conversation.workspace_id == workspace_id
+        Conversation.id == conversation_id, Conversation.workspace_id == workspace_id, chat_access(user_id)
     )
     row = db.scalar(query.with_for_update() if lock else query)
     if row is None:
@@ -63,6 +72,7 @@ def message_json(row):
             "agent_handle",
             "status",
             "content",
+            "output_kind",
             "sources",
             "steps",
             "usage",
@@ -74,9 +84,9 @@ def message_json(row):
     }
 
 
-def start_turn(db, workspace_id, user_id, conversation_id, text):
+def start_turn(db, workspace_id, user_id, conversation_id, text, output_kind="answer"):
     member(db, workspace_id, user_id)
-    chat = conversation(db, workspace_id, conversation_id, lock=True)
+    chat = conversation(db, workspace_id, conversation_id, user_id, lock=True)
     expire_messages(db, chat.id)
     if db.scalar(
         select(ChatMessage.id).where(ChatMessage.conversation_id == chat.id, ChatMessage.status == "running")
@@ -105,6 +115,9 @@ def start_turn(db, workspace_id, user_id, conversation_id, text):
         if not last or not last.agent_id:
             fail(422, "start_with_agent_mention")
         agent = get_agent(db, workspace_id, last.agent_id)
+    require_agent_access(db, agent, user_id)
+    if chat.scope == "legacy" and agent.team_id:
+        fail(422, "team_agent_requires_scoped_chat")
     version = version_for(db, agent)
     question = ChatMessage(
         conversation_id=chat.id,
@@ -123,6 +136,7 @@ def start_turn(db, workspace_id, user_id, conversation_id, text):
         agent_version_id=version.id,
         agent_handle=agent.handle,
         status="running",
+        output_kind=output_kind,
         attempt_id=uuid4(),
         started_at=datetime.now(UTC),
     )
@@ -135,7 +149,7 @@ def start_turn(db, workspace_id, user_id, conversation_id, text):
 
 def retry_turn(db, workspace_id, user_id, conversation_id):
     member(db, workspace_id, user_id)
-    chat = conversation(db, workspace_id, conversation_id, lock=True)
+    chat = conversation(db, workspace_id, conversation_id, user_id, lock=True)
     expire_messages(db, chat.id)
     last = db.scalar(
         select(ChatMessage)
@@ -145,7 +159,10 @@ def retry_turn(db, workspace_id, user_id, conversation_id):
     )
     if last is None or last.role != "assistant" or last.status != "failed":
         fail(409, "no_failed_turn")
-    get_agent(db, workspace_id, last.agent_id)
+    agent = get_agent(db, workspace_id, last.agent_id)
+    require_agent_access(db, agent, user_id)
+    if chat.scope == "legacy" and agent.team_id:
+        fail(422, "team_agent_requires_scoped_chat")
     last.status, last.error_code, last.finished_at = "running", None, None
     last.attempt_id, last.started_at, last.employee_id = uuid4(), datetime.now(UTC), user_id
     last.steps, last.usage = [], {}
@@ -158,6 +175,7 @@ def _job_context(db, message_id, attempt_id):
         return None
     chat = db.get(Conversation, answer.conversation_id)
     member(db, chat.workspace_id, answer.employee_id)
+    conversation(db, chat.workspace_id, chat.id, answer.employee_id)
     rows = db.scalars(
         select(ChatMessage)
         .where(ChatMessage.conversation_id == chat.id, ChatMessage.seq < answer.seq)
@@ -170,7 +188,14 @@ def _job_context(db, message_id, attempt_id):
         for key in ("agent_id", "employee_id"):
             item[key] = str(item[key]) if item[key] else None
         history.append(item)
-    return chat.workspace_id, answer.employee_id, answer.agent_id, answer.agent_version_id, history
+    return (
+        chat.workspace_id,
+        answer.employee_id,
+        answer.agent_id,
+        answer.agent_version_id,
+        answer.output_kind,
+        history,
+    )
 
 
 def _event(db, message_id, attempt_id, event, data):
@@ -197,18 +222,25 @@ async def run_turn(knowledge, message_id, attempt_id):
         context = await database(_job_context, message_id, attempt_id)
         if context is None:
             return
-        workspace_id, user_id, agent_id, version_id, history = context
+        workspace_id, user_id, agent_id, version_id, output_kind, history = context
 
         async def event(name, data):
             await database(_event, message_id, attempt_id, name, data)
 
         context_sources = {}
+
         def build_context(allowed):
             # Enabled capabilities come from the pinned configuration; the history
             # access check still applies current workspace document permissions.
-            return attributed_history(history, allowed, agent_id, context_sources, enabled)
+            messages = attributed_history(history, allowed, agent_id, context_sources, enabled)
+            if output_kind in OUTPUT_INSTRUCTIONS:
+                from langchain_core.messages import HumanMessage
+
+                messages.append(HumanMessage(OUTPUT_INSTRUCTIONS[output_kind]))
+            return messages
 
         from backend.workspaces.runtime import configuration_context
+
         _, _, enabled, _, _ = await database(configuration_context, workspace_id, user_id, version_id)
         build_context.source_refs = context_sources
         result = await execute_agent(
@@ -219,7 +251,7 @@ async def run_turn(knowledge, message_id, attempt_id):
             [],
             event,
             context_builder=build_context,
-            execution_id=f'chat:{message_id}',
+            execution_id=f"chat:{message_id}",
             message_id=message_id,
         )
         # Preserve provenance through context-only replies, so a later specialist cannot

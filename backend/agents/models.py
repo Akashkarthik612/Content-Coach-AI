@@ -10,7 +10,17 @@ import uuid
 from datetime import UTC, datetime
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, Column, DateTime, ForeignKey, Index, Integer, Text, text
+from sqlalchemy import (
+    CheckConstraint,
+    Column,
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    Integer,
+    Text,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 
 from backend.core.database import Base
@@ -37,6 +47,12 @@ class AgentConfiguration(Base):
         CheckConstraint(
             "workspace_id IS NOT NULL OR user_id IS NOT NULL", name="ck_agent_configuration_owner"
         ),
+        ForeignKeyConstraint(
+            ["workspace_id", "team_id"],
+            ["workspace_teams.workspace_id", "workspace_teams.id"],
+            name="fk_workspace_agent_team",
+        ),
+        CheckConstraint("team_id IS NULL OR workspace_id IS NOT NULL", name="ck_workspace_agent_team_owner"),
         # One active agent per handle per user; archived rows free the handle.
         # Also the index for "this user's active agents".
         Index(
@@ -62,6 +78,7 @@ class AgentConfiguration(Base):
     # their creator is recorded on immutable version rows instead.
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=True)
     workspace_id = Column(UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=True)
+    team_id = Column(UUID(as_uuid=True))
     name = Column(Text, nullable=False, default="", server_default="")
     description = Column(Text, nullable=False, default="", server_default="")
     responsibility = Column(Text, nullable=False, default="", server_default="")

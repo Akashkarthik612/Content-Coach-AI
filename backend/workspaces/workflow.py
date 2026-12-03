@@ -103,13 +103,14 @@ def start_run(db, workspace_id, user_id, request):
     for role in SPECIALISTS:
         if request.agents:
             agent = get_agent(db, workspace_id, request.agents[role])
-            if agent.workflow_role != role:
+            if agent.team_id or agent.workflow_role != role:
                 fail(422, "agent_specialist_role_mismatch")
         else:
             rows = db.scalars(
                 select(AgentConfiguration).where(
                     AgentConfiguration.workspace_id == workspace_id,
                     AgentConfiguration.workflow_role == role,
+                    AgentConfiguration.team_id.is_(None),
                     AgentConfiguration.archived_at.is_(None),
                 )
             ).all()

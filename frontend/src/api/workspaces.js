@@ -11,6 +11,8 @@ export const listWorkspaces = () => data(api.get(''))
 export const createWorkspace = name => data(api.post('', { name }))
 export const getWorkspace = id => data(api.get(path(id)))
 export const addWorkspaceMember = (id, input) => data(api.post(`${path(id)}/members`, input))
+export const listTeams = id => data(api.get(`${path(id)}/teams`))
+export const saveTeam = (id, body, teamId) => data(teamId ? api.put(`${path(id)}/teams/${teamId}`, body) : api.post(`${path(id)}/teams`, body))
 export const getWorkspaceKnowledge = id => data(api.get(`${path(id)}/knowledge`))
 export const shareWorkspaceSource = (id, input) => data(api.post(`${path(id)}/knowledge/sources`, input))
 export const unshareWorkspaceSource = (id, sourceId) => api.delete(`${path(id)}/knowledge/sources/${sourceId}`)
@@ -21,9 +23,9 @@ export const updateWorkspaceAgent = (id, agentId, input) => data(api.put(`${path
 export const archiveWorkspaceAgent = (id, agentId) => api.delete(`${path(id)}/agents/${agentId}`)
 export const previewWorkspaceAgent = (id, configuration, message) => data(api.post(`${path(id)}/agents/preview`, { configuration, message }))
 export const listConversations = id => data(api.get(`${path(id)}/conversations`))
-export const createConversation = (id, title) => data(api.post(`${path(id)}/conversations`, { title }))
+export const createConversation = (id, input) => data(api.post(`${path(id)}/conversations`, input))
 export const getConversation = (id, chatId) => data(api.get(`${path(id)}/conversations/${chatId}`))
-export const sendWorkspaceMessage = (id, chatId, message) => data(api.post(`${path(id)}/conversations/${chatId}/messages`, { message }))
+export const sendWorkspaceMessage = (id, chatId, message, outputKind = "answer") => data(api.post(`${path(id)}/conversations/${chatId}/messages`, { message, output_kind: outputKind }))
 export const retryWorkspaceMessage = (id, chatId) => data(api.post(`${path(id)}/conversations/${chatId}/retry`))
 export const listWorkflows = id => data(api.get(`${path(id)}/workflows`))
 export const startWorkflow = (id, input) => data(api.post(`${path(id)}/workflows`, input))
@@ -44,6 +46,12 @@ const REASONS = {
   document_sources_no_longer_permitted: 'Some report sources are no longer available to this agent.',
   document_busy: 'This document is already being created. Its status will update shortly.',
 
+  team_not_found: 'That team is no longer available in this workspace.',
+  team_member_not_in_workspace: 'Choose members who already belong to this workspace.',
+  home_team_membership_required: 'Choose a home team you belong to.',
+  conversation_not_found: 'This conversation is unavailable or has not been shared with you.',
+  agent_not_found: 'That agent is unavailable to you. Choose another agent.',
+  team_agent_requires_scoped_chat: 'Use this agent in a personal or cross-team chat.',
   workspace_not_found: 'You do not have access to this workspace.',
   workspace_admin_required: 'A workspace admin manages members, sharing and agents.',
   registered_employee_not_found: 'No registered employee has that email. Ask them to sign in to Honne first.',

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { draftText } from './useHomeChats'
 
 /* ─── Home chat window ("Honne Chat" design) ─────────────────────────────────
@@ -119,7 +120,7 @@ function PostCard({ post, displayName, initials, edit, onEdit, onEditChange, onC
 }
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-export default function HomeChat({ store, mobile, displayName, initials, kb, onOpenKnowledge, focusSignal }) {
+export default function HomeChat({ store, mobile, displayName, initials, kb, onOpenKnowledge, focusSignal, workspaceAgents, onOpenAgents }) {
   const { active: chat } = store
   const [mode, setMode] = useState('home') // 'home' | 'compose' while no chat is open
   const view = chat ? 'chat' : mode
@@ -639,7 +640,7 @@ export default function HomeChat({ store, mobile, displayName, initials, kb, onO
                   </div>
                 )}
                 <div style={{ margin: '4px 2px 0', padding: '4px 0 0', borderTop: '1px solid rgba(28,26,23,.07)' }}>
-                  <button onClick={() => { closePk(); showToast('Custom agents are coming soon') }} className="hc-row" style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', height: 34, padding: '0 8px', border: 0, borderRadius: 8, background: 'transparent', fontSize: 13, fontWeight: 500, color: '#3D3933', cursor: 'pointer', textAlign: 'left' }}>
+                  <button onClick={() => { closePk(); onOpenAgents() }} className="hc-row" style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', height: 34, padding: '0 8px', border: 0, borderRadius: 8, background: 'transparent', fontSize: 13, fontWeight: 500, color: '#3D3933', cursor: 'pointer', textAlign: 'left' }}>
                     <Svg d="M12 5v14M5 12h14" sw={2} />Create an agent
                   </button>
                 </div>
@@ -694,6 +695,14 @@ export default function HomeChat({ store, mobile, displayName, initials, kb, onO
               ))}
             </div>
           </section>
+          {home && workspaceAgents.length > 0 && <section aria-label="Workspace agents" style={{ marginTop: 24, paddingBottom: 24 }}>
+            <h2 style={{ margin: '0 0 12px', fontSize: 13.5, fontWeight: 600 }}>Workspace agents ({workspaceAgents.length})</h2>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {workspaceAgents.map(agent => <Link key={agent.id} to={`/demo?${new URLSearchParams({ workspace: agent.workspace.id, view: 'chat', mode: 'personal', agent: agent.handle })}`} style={{ border: '1px solid rgba(28,26,23,.10)', borderRadius: 9, padding: '7px 11px', textDecoration: 'none', fontSize: 13, background: '#fff' }}>
+                {agent.name} <small style={{ color: '#77726A' }}>· {agent.workspace.name}</small>
+              </Link>)}
+            </div>
+          </section>}
         </div>
       </div>
 

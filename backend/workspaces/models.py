@@ -53,6 +53,37 @@ class WorkspaceMember(Base):
     joined_at = timestamp()
 
 
+class Team(Base):
+    __tablename__ = "workspace_teams"
+    __table_args__ = (
+        UniqueConstraint("workspace_id", "name", name="uq_workspace_team_name"),
+        UniqueConstraint("workspace_id", "id", name="uq_workspace_team_id"),
+    )
+    id = identifier()
+    workspace_id = Column(UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
+    name = Column(Text, nullable=False)
+
+
+class TeamMember(Base):
+    __tablename__ = "workspace_team_members"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "team_id"],
+            ["workspace_teams.workspace_id", "workspace_teams.id"],
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["workspace_id", "user_id"],
+            ["workspace_members.workspace_id", "workspace_members.user_id"],
+            ondelete="CASCADE",
+        ),
+        Index("ix_workspace_team_member_access", "workspace_id", "user_id", "team_id"),
+    )
+    workspace_id = Column(UUID(as_uuid=True), primary_key=True)
+    team_id = Column(UUID(as_uuid=True), primary_key=True)
+    user_id = Column(UUID(as_uuid=True), primary_key=True)
+
+
 class WorkspaceSource(Base):
     __tablename__ = "workspace_knowledge_sources"
     __table_args__ = (
@@ -90,15 +121,42 @@ class AgentVersion(Base):
 
 class Conversation(Base):
     __tablename__ = "workspace_conversations"
+    __table_args__ = (
+        UniqueConstraint("workspace_id", "id", name="uq_workspace_conversation_id"),
+        CheckConstraint(
+            "scope IN ('legacy', 'personal', 'cross_team')", name="ck_workspace_conversation_scope"
+        ),
+    )
     id = identifier()
     workspace_id = Column(
         UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False, index=True
     )
     title = Column(Text, nullable=False)
     created_by = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
+    scope = Column(Text, nullable=False, default="personal", server_default="personal")
     next_seq = Column(Integer, nullable=False, default=1, server_default="1")
     created_at = timestamp()
     updated_at = timestamp()
+
+
+class ConversationTeam(Base):
+    __tablename__ = "workspace_conversation_teams"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "conversation_id"],
+            ["workspace_conversations.workspace_id", "workspace_conversations.id"],
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["workspace_id", "team_id"],
+            ["workspace_teams.workspace_id", "workspace_teams.id"],
+            ondelete="CASCADE",
+        ),
+    )
+    workspace_id = Column(UUID(as_uuid=True), primary_key=True)
+    conversation_id = Column(UUID(as_uuid=True), primary_key=True)
+    team_id = Column(UUID(as_uuid=True), primary_key=True)
+    position = Column(Integer, nullable=False)
 
 
 class ChatMessage(Base):
@@ -107,6 +165,10 @@ class ChatMessage(Base):
         UniqueConstraint("conversation_id", "seq", name="uq_workspace_message_seq"),
         CheckConstraint("role IN ('user', 'assistant')", name="ck_workspace_message_role"),
         CheckConstraint("status IN ('running', 'ok', 'failed')", name="ck_workspace_message_status"),
+        CheckConstraint(
+            "output_kind IN ('answer', 'draft', 'report', 'chart', 'diagram')",
+            name="ck_workspace_message_output_kind",
+        ),
         Index(
             "uq_workspace_chat_running",
             "conversation_id",
@@ -127,6 +189,7 @@ class ChatMessage(Base):
     )
     agent_handle = Column(Text)
     status = Column(Text, nullable=False, default="ok", server_default="ok")
+    output_kind = Column(Text, nullable=False, default="answer", server_default="answer")
     content = Column(Text, nullable=False, default="", server_default="")
     sources = Column(JSONB, nullable=False, default=list, server_default="[]")
     steps = Column(JSONB, nullable=False, default=list, server_default="[]")

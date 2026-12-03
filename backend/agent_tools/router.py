@@ -181,7 +181,7 @@ def disconnect(workspace_id: UUID, user: User = Depends(get_current_user), db: S
 @router.get("/{workspace_id}/documents/generated")
 def documents(workspace_id: UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     member(db, workspace_id, user.id)
-    return list_documents(db, workspace_id)
+    return list_documents(db, workspace_id, viewer_id=user.id)
 
 
 async def retry_job(report_id, user_id):

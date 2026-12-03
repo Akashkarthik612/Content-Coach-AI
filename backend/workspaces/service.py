@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from backend.agents.models import AgentConfiguration
@@ -12,7 +12,8 @@ from backend.agents.service import RESERVED_HANDLES
 from backend.auth.models import User
 from backend.knowledge.models import KnowledgeDocument, KnowledgeSource
 from backend.knowledge.permissions import WorkspaceKnowledgeScope, document_access
-from backend.workspaces.models import AgentVersion, Workspace, WorkspaceMember, WorkspaceSource
+from backend.workspaces.audiences import team_membership
+from backend.workspaces.models import AgentVersion, Team, Workspace, WorkspaceMember, WorkspaceSource
 from backend.workspaces.schemas import AgentIn
 
 
@@ -49,6 +50,10 @@ def visible_documents(db: Session, workspace_id: UUID, user_id: UUID):
 
 
 def validate_permissions(db: Session, workspace_id: UUID, user_id: UUID, config: AgentIn):
+    if config.team_id and not db.scalar(
+        select(Team.id).where(Team.workspace_id == workspace_id, Team.id == config.team_id)
+    ):
+        fail(422, "team_not_found")
     shared = set(shared_scope(db, workspace_id).source_ids)
     if not set(config.source_ids) <= shared:
         fail(422, "agent_source_not_shared")
@@ -57,6 +62,18 @@ def validate_permissions(db: Session, workspace_id: UUID, user_id: UUID, config:
         fail(422, "agent_document_not_shared")
     if config.handle in RESERVED_HANDLES:
         fail(422, "reserved_handle")
+
+
+def agent_access(user_id):
+    return or_(
+        AgentConfiguration.team_id.is_(None),
+        team_membership(AgentConfiguration.workspace_id, AgentConfiguration.team_id, user_id),
+    )
+
+
+def require_agent_access(db, agent, user_id):
+    if agent.team_id and not db.scalar(select(team_membership(agent.workspace_id, agent.team_id, user_id))):
+        fail(404, "agent_not_found")
 
 
 def get_agent(db: Session, workspace_id: UUID, agent_id: UUID, lock=False):
@@ -93,6 +110,7 @@ def save_agent(
     member(db, workspace_id, user_id, admin=True)
     validate_permissions(db, workspace_id, user_id, config)
     values = config.model_dump(mode="json", exclude={"expected_version"})
+    stored_values = {**values, "team_id": config.team_id}
     if agent_id is None:
         # Workspace row serializes concurrent creations/count checks.
         db.scalar(select(Workspace).where(Workspace.id == workspace_id).with_for_update())
@@ -103,7 +121,7 @@ def save_agent(
         )
         if count >= 50:
             fail(409, "workspace_agent_limit")
-        row = AgentConfiguration(user_id=None, workspace_id=workspace_id, version=1, **values)
+        row = AgentConfiguration(user_id=None, workspace_id=workspace_id, version=1, **stored_values)
         db.add(row)
         db.flush()
     else:
@@ -112,7 +130,7 @@ def save_agent(
             fail(409, "agent_version_conflict")
         row.version += 1
         row.updated_at = datetime.now(UTC)
-        for key, value in values.items():
+        for key, value in stored_values.items():
             setattr(row, key, value)
     db.add(AgentVersion(agent_id=row.id, version=row.version, configuration=values, created_by=user_id))
     db.flush()
@@ -123,6 +141,7 @@ def agent_json(row):
     keys = (
         "id",
         "workspace_id",
+        "team_id",
         "name",
         "handle",
         "description",

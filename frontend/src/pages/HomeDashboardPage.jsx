@@ -4,6 +4,7 @@ import KnowledgeView from './KnowledgeView'
 import HomeChat from './home/HomeChat'
 import { useHomeChats } from './home/useHomeChats'
 import { listDocuments, listSources } from '../api/knowledge'
+import { listWorkspaces, listWorkspaceAgents } from '../api/workspaces'
 
 /* ─── Design tokens (Honne Home) ─────────────────────────────────────────── */
 const C = {
@@ -167,6 +168,18 @@ export default function HomeDashboardPage({ initialNav = 'home' }) {
       .catch(() => {}) // the chat still works; the knowledge page shows the error
     return () => { live = false }
   }, [])
+  const [workspaceAgents, setWorkspaceAgents] = useState([])
+  useEffect(() => {
+    let live = true
+    listWorkspaces().then(async workspaces => {
+      const results = await Promise.allSettled(workspaces.map(async workspace => {
+        const agents = await listWorkspaceAgents(workspace.id)
+        return agents.filter(agent => agent.can_use !== false).map(agent => ({ ...agent, workspace }))
+      }))
+      if (live) setWorkspaceAgents(results.flatMap(result => result.status === 'fulfilled' ? result.value : []))
+    }).catch(() => { if (live) setWorkspaceAgents([]) })
+    return () => { live = false }
+  }, [])
   const connectedIds = SRC.filter(x => x.provider && kb.sources.some(s => s.provider === x.provider)).map(x => x.id)
   const anyConnected = connectedIds.length > 0
   const kbStatus = {
@@ -317,7 +330,7 @@ export default function HomeDashboardPage({ initialNav = 'home' }) {
         {onHome && (
           <HomeChat
             store={chats} mobile={mobile} displayName={displayName} initials={initials}
-            kb={kbStatus} onOpenKnowledge={() => goNav('knowledge')} focusSignal={focusSignal}
+            workspaceAgents={workspaceAgents} onOpenAgents={() => navigate('/demo')} kb={kbStatus} onOpenKnowledge={() => goNav('knowledge')} focusSignal={focusSignal}
           />
         )}
         {!stub && activeNav === 'knowledge' && (
