@@ -39,7 +39,7 @@ Portfolio project aimed at recruiters: prefer production-grade, well-tested, exp
 
 ### Commands
 Backend (repo root, venv active): `pip install -r requirements.txt -r requirements-test.txt` · `uvicorn backend.main:app --reload` · `alembic upgrade head` (migrations) · `ruff check backend` (lint).
-CI lints only the rebuilt code; to match it run `ruff check backend/main.py backend/ai backend/auth backend/knowledge backend/core/config.py backend/core/database.py tests scripts evals conftest.py`
+CI lints only the rebuilt code; to match it run `ruff check backend/main.py backend/ai backend/auth backend/knowledge backend/core/config.py backend/core/database.py backend/mcp_server tests scripts evals conftest.py`
 (legacy modules outside that set still have known lint errors).
 Frontend (`frontend/`): `npm install` · `npm run dev` · `npm run build` · `npm run lint`.
 Single test: `pytest tests/unit/independent_agents/<file>.py::<test_name>`; by layer: `pytest -m integration` / `pytest -m smoke` (markers in `pytest.ini`).
@@ -191,8 +191,8 @@ This staging matters for the UI: it needs distinct states — suggestions/browse
   existing draft" so the supervisor never has to guess what context to pass.
 
 ### Tools, retrieval, model tiering
-Web search: Tavily (researcher). Knowledge sources: the agent tools (§2), reused by Step 3; an MCP server over `KnowledgeRetrievalService`
-is planned, not built. Model tiering: supervisor on Gemini Flash-Lite (routing only); researcher and writer on Gemini Flash.
+Web search: Tavily (researcher). Knowledge sources: the agent tools (§2), reused by Step 3; the MCP server (`backend/mcp_server/`, `docs/mcp.md`) is mounted at
+`/mcp`: read-only workspace knowledge tools + `ask_agent`, bearer = Supabase token, same permission checks as the app. Model tiering: supervisor on Gemini Flash-Lite (routing only); researcher and writer on Gemini Flash.
 
 ### Architectural constraints (carried over, still binding)
 LLM for judgment only, deterministic Python for mechanics. JSON at machine-to-machine

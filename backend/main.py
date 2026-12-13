@@ -29,6 +29,7 @@ from backend.knowledge.retrieval import KnowledgeRetrievalService
 from backend.knowledge.router import router as knowledge_router
 from backend.knowledge.search_mode import detect_search_mode
 from backend.knowledge.sync_poller import PollerSettings, start_sync_poller, stop_sync_poller
+from backend.mcp_server.server import build_mcp_app, build_mcp_server
 from backend.workspaces.router import router as workspaces_router
 from backend.workspaces.workflow import build_workflow_graph
 
@@ -144,11 +145,15 @@ async def lifespan(app: FastAPI):
         # Every 5 min, sync the knowledge sources that are due (off in tests/CI).
         sync_poller = start_sync_poller(PollerSettings.from_settings(settings))
         try:
-            yield
+            async with mcp_server.session_manager.run():
+                yield
         finally:
             purge_task.cancel()
             await stop_sync_poller(sync_poller)
 
+
+# Honne as an MCP server at /mcp (bearer = the user's Supabase token); see backend/mcp_server/.
+mcp_server = build_mcp_server(lambda: app.state)
 
 app = FastAPI(lifespan=lifespan)
 
@@ -178,3 +183,8 @@ app.include_router(agent_tools_router)
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
+
+
+# Mounted after every route: a root mount shadows routes declared after it.
+# It only answers /mcp and /.well-known/oauth-protected-resource.
+app.mount("/", build_mcp_app(mcp_server))

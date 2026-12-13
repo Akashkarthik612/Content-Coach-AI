@@ -107,6 +107,10 @@ class Settings(BaseSettings):
     # Empty disables evaluation evidence export. Explicit test-workspace UUIDs only.
     RAG_EVALUATION_WORKSPACE_IDS: str = ""
 
+    # MCP server (backend/mcp_server/): the backend's public base URL, advertised as the
+    # protected resource "<MCP_PUBLIC_URL>/mcp". Empty uses http://localhost:8000.
+    MCP_PUBLIC_URL: str = ""
+
     # Custom agents (backend/agents/, Day_8.md D8-D11). The prompt is resent on
     # every model call of a turn, so its length is the main per-turn cost.
     CUSTOM_AGENT_PROMPT_MAX_CHARS: int = 8000
