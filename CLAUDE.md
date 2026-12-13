@@ -39,7 +39,7 @@ Portfolio project aimed at recruiters: prefer production-grade, well-tested, exp
 
 ### Commands
 Backend (repo root, venv active): `pip install -r requirements.txt -r requirements-test.txt` · `uvicorn backend.main:app --reload` · `alembic upgrade head` (migrations) · `ruff check backend` (lint).
-CI lints only the rebuilt code; to match it run `ruff check backend/main.py backend/ai backend/auth backend/knowledge backend/core/config.py backend/core/database.py tests scripts conftest.py`
+CI lints only the rebuilt code; to match it run `ruff check backend/main.py backend/ai backend/auth backend/knowledge backend/core/config.py backend/core/database.py tests scripts evals conftest.py`
 (legacy modules outside that set still have known lint errors).
 Frontend (`frontend/`): `npm install` · `npm run dev` · `npm run build` · `npm run lint`.
 Single test: `pytest tests/unit/independent_agents/<file>.py::<test_name>`; by layer: `pytest -m integration` / `pytest -m smoke` (markers in `pytest.ini`).

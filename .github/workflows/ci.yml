@@ -33,7 +33,7 @@ jobs:
       - run: pip install "ruff>=0.6"
       # Scoped to the rebuilt code; old modules (e.g. backend/core/cache.py)
       # join as they are rebuilt.
-      - run: ruff check backend/main.py backend/ai backend/auth backend/knowledge backend/core/config.py backend/core/database.py tests scripts conftest.py
+      - run: ruff check backend/main.py backend/ai backend/auth backend/knowledge backend/core/config.py backend/core/database.py tests scripts evals conftest.py
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}

@@ -52,3 +52,5 @@ reports/
 
 # Logs downloaded from Render by scripts/fetch_render_logs.py
 logs/
+
+evals/results/

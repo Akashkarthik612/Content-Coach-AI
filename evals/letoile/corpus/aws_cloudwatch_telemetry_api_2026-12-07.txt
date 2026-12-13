@@ -1,0 +1,38 @@
+AWS CloudWatch export - log group /ecs/telemetry-api (eu-central-1) - 7 December 2026, 09:55 to 11:30 CET
+Exported by Priya Nair for the v4.2 review. Times are CET. Request IDs shortened.
+
+== Deployment events (ECS service telemetry-api) ==
+2026-12-07T09:58:03+01:00 ecs-event service telemetry-api has started 4 tasks: task definition telemetry-api:142 (image v4.2.0)
+2026-12-07T10:00:12+01:00 ecs-event service telemetry-api has reached a steady state. deployment ecs-svc/7781 COMPLETED
+2026-12-07T10:00:12+01:00 ecs-event old tasks (telemetry-api:141, image v4.1.3) stopped
+
+== Sample log lines ==
+2026-12-07T09:59:58+01:00 INFO  req=7f1a POST /v2/telemetry ws=ws_h4ld3n02 app=cc77ea22f8 site=HLD-P2 readings=4210 status=202 latency_ms=84
+2026-12-07T10:00:41+01:00 WARN  req=8a02 POST /v2/telemetry ws=ws_h4ld3n02 app=cc77ea22f8 site=HLD-P2 status=400 error=invalid_app msg="Unknown app_id 'cc77ea22f8' for workspace 'ws_h4ld3n02'" latency_ms=12
+2026-12-07T10:00:44+01:00 INFO  req=8a03 POST /v2/telemetry ws=ws_h4ld3n01 app=cc77ea22f8 site=HLD-P1 readings=3980 status=202 latency_ms=79
+2026-12-07T10:01:10+01:00 WARN  req=8a19 POST /v2/telemetry ws=ws_lyonp104 app=5b0e71d3aa site=LYP-L4 status=400 error=invalid_app msg="Unknown app_id '5b0e71d3aa' for workspace 'ws_lyonp104'" latency_ms=11
+2026-12-07T10:02:37+01:00 WARN  req=8a77 POST /v2/telemetry ws=ws_atl4sg01 app=e902bc44f1 site=ATG-JA1 status=400 error=invalid_app msg="Unknown app_id 'e902bc44f1' for workspace 'ws_atl4sg01'" latency_ms=13
+2026-12-07T10:05:02+01:00 WARN  req=8b40 POST /v2/telemetry ws=ws_v13nna07 app=0d44aa9e12 site=VST-W3 status=400 error=clock_skew msg="sent_at is 14 minutes behind server time" latency_ms=9
+2026-12-07T10:12:30+01:00 INFO  req=8c11 GET /v2/dashboard/sites ws=ws_v13nna02 status=200 latency_ms=6420
+2026-12-07T10:20:15+01:00 ERROR req=8d93 POST /v2/telemetry ws=ws_rh31np01 app=71c2d0e8b9 site=RHP-S5 status=503 error=db_timeout msg="Aurora connection pool exhausted (max 200)" latency_ms=30001
+2026-12-07T10:20:16+01:00 INFO  req=8d94 POST /v2/telemetry ws=ws_rh31np01 app=71c2d0e8b9 site=RHP-S5 readings=1200 status=202 latency_ms=95 (client retry)
+2026-12-07T10:42:00+01:00 ALARM cloudwatch alarm "TelemetryApi-4xx-Rate-High" state OK -> ALARM. Threshold 1.5% over 15 minutes. Current 3.1%.
+2026-12-07T10:42:05+01:00 INFO  sns topic sre-pager notified. On-call: Priya Nair
+2026-12-07T11:05:33+01:00 INFO  req=9a01 GET /v2/dashboard/sites ws=ws_v13nna02 status=200 latency_ms=19870
+
+== CloudWatch Logs Insights query result, 10:00 to 11:00 CET ==
+Query: filter status=400 | stats count(*) as errors by ws, error
+
+| ws | customer | error | errors |
+| ws_h4ld3n02 | Halden Maschinenbau GmbH | invalid_app | 1,184 |
+| ws_lyonp104 | Lyon Plastics | invalid_app | 612 |
+| ws_atl4sg01 | Atlas Gulf Industries | invalid_app | 398 |
+| ws_v13nna07 | Vienna Steelworks | clock_skew | 14 |
+| (others) | various | invalid_payload | 22 |
+| Total | | | 2,230 |
+
+Total POST /v2/telemetry requests in the same hour: 71,900. 400 errors = 3.1%.
+
+== Notes from Priya ==
+- invalid_app starts 29 seconds after the v4.2 deployment completed. Only workspaces whose app is shared with another workspace of the same customer are affected (Halden plant 2, Lyon Plastics line 4, Atlas Gulf Jebel Ali).
+- The clock_skew and db_timeout lines are unrelated to v4.2. Dashboard latency at Vienna Steelworks (6 to 20 seconds) is unrelated and not yet explained.

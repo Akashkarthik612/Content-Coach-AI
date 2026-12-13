@@ -1,0 +1,4 @@
+# Only for evals/ (not installed on Render or in CI).
+-r requirements.txt
+ragas>=0.4,<0.5
+openai>=1.40
