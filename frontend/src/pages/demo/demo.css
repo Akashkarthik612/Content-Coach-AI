@@ -177,3 +177,28 @@
   .honne-builder { grid-template-columns: minmax(0, 1fr); padding: 16px; }
   .honne-test { position: static; height: auto; min-height: 320px; }
 }
+
+/* Overview */
+.honne-overview { overflow: auto; flex: 1; min-height: 0; padding: 40px clamp(18px, 4vw, 56px) 48px; }
+.honne-overview > div { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 30px; }
+.honne-overview header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.demo-root .honne-overview h1 { font-size: clamp(24px, 3vw, 32px); }
+.honne-overview header p { margin: 4px 0 0; color: var(--demo-muted); }
+.demo-root .honne-overview h2 { font-size: 15px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--demo-ink); margin: 0 0 10px; }
+.honne-facts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+.demo-root .honne-facts button { width: 100%; flex-direction: column; align-items: flex-start; gap: 4px; border-radius: 16px; padding: 14px 16px; box-shadow: 0 1px 3px #1414280d; }
+.honne-facts span { color: var(--demo-muted); font-size: 13px; font-weight: 500; }
+.honne-facts strong { font-size: 26px; font-weight: 600; line-height: 1.2; }
+.honne-overview-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 30px 22px; }
+.honne-overview-columns > section { min-width: 0; }
+.honne-work { list-style: none; margin: 0; padding: 0; background: #fff; border: 1px solid var(--demo-line); border-radius: 16px; overflow: hidden; box-shadow: 0 1px 3px #1414280d; }
+.honne-work li + li { border-top: 1px solid var(--demo-line); }
+.demo-root .honne-work button { width: 100%; border: 0; border-radius: 0; background: transparent; justify-content: flex-start; gap: 12px; padding: 12px 16px; text-align: left; }
+.demo-root .honne-work button:hover { background: #f6f6f8; }
+.honne-work svg { flex: none; }
+.honne-work span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.honne-work em { display: block; font-style: normal; font-weight: 400; font-size: 13px; color: var(--demo-muted); white-space: normal; }
+.honne-work small { flex: none; font-size: 12px; font-weight: 400; color: var(--demo-muted); }
+.honne-work small.honne-waiting { color: #855300; font-weight: 500; }
+.honne-overview .honne-agent-cards { margin: 0; }
+@media (max-width: 760px) { .demo-side-nav h2 { display: none; } }

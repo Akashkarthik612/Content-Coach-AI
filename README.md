@@ -170,7 +170,7 @@ flowchart TB
 │   ├── alembic/                  # database migrations
 │   └── main.py                   # app startup, checkpointer, purge task
 ├── frontend/src/
-│   ├── pages/                    # landing, auth, /home, studios
+│   ├── pages/                    # landing, auth, /home (workspace), /studio, studios
 │   └── api/                      # API clients
 ├── tests/                        # unit · integration · smoke
 └── scripts/prod_check.py         # post-deploy live check

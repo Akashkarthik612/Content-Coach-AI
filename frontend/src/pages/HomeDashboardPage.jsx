@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import KnowledgeView from './KnowledgeView'
+import '@fontsource-variable/inter'
 import HomeChat from './home/HomeChat'
 import { useHomeChats } from './home/useHomeChats'
 import { listDocuments, listSources } from '../api/knowledge'
@@ -8,28 +9,28 @@ import { listWorkspaces, listWorkspaceAgents } from '../api/workspaces'
 
 /* ─── Design tokens (Honne Home) ─────────────────────────────────────────── */
 const C = {
-  bg: '#F8F7F4',
-  sidebarBg: '#F2F0EC',
-  ink: '#1C1A17',
-  body: '#57534C',
-  muted: '#6B665E',
-  faint: '#77726A',
-  faint2: '#8A857C',
-  border: 'rgba(28,26,23,.08)',
-  borderSoft: 'rgba(28,26,23,.07)',
-  orange: '#F0662A',
-  orangeDeep: '#C4501E',
+  bg: '#FAFAFA',
+  sidebarBg: '#F2F2F4',
+  ink: '#1C1C1F',
+  body: '#3D3E45',
+  muted: '#5D5E66',
+  faint: '#66676F',
+  faint2: '#6F7078',
+  border: 'rgba(28,28,31,.08)',
+  borderSoft: 'rgba(28,28,31,.07)',
+  orange: '#29292C',
+  orangeDeep: '#29292C',
   green: '#4A8A62',
   greenDeep: '#3F7A56',
   amber: '#C28A2C',
-  avatarBg: '#E4DFD6',
-  avatarFg: '#3D3933',
-  chipBg: '#F4F1EC',
-  panelBg: '#FBFAF8',
+  avatarBg: '#E2E2E6',
+  avatarFg: '#3D3E45',
+  chipBg: '#F2F2F4',
+  panelBg: '#FAFAFA',
 }
 const FONT = {
-  serif: "'Instrument Serif', Georgia, serif",
-  sans: "'Geist', ui-sans-serif, system-ui, sans-serif",
+  serif: "'Inter Variable', Inter, system-ui, sans-serif",
+  sans: "'Inter Variable', Inter, ui-sans-serif, system-ui, sans-serif",
   mono: "'Geist Mono', ui-monospace, monospace",
 }
 
@@ -47,7 +48,7 @@ const NAV_ITEMS = [
   { id: 'create', label: 'Create', icon: 'M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7|M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z' },
   { id: 'posts', label: 'Posts', icon: 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z|M14 2v4a2 2 0 0 0 2 2h4|M16 13H8|M16 17H8' },
   { id: 'knowledge', label: 'Knowledge', icon: 'E:9,12,5,5,3' },
-  { id: 'agents', label: 'Agents', icon: 'M12 8V4H8|M4 8h16v12H4z|M2 14h2|M20 14h2|M15 13v2|M9 13v2', rect: '4,8,16,12,2' },
+  { id: 'agents', label: 'Team workspace', icon: 'M12 8V4H8|M4 8h16v12H4z|M2 14h2|M20 14h2|M15 13v2|M9 13v2', rect: '4,8,16,12,2' },
   { id: 'analytics', label: 'Analytics', icon: 'M3 3v16a2 2 0 0 0 2 2h16|M18 17V9|M13 17V5|M8 17v-3' },
 ]
 
@@ -91,7 +92,7 @@ function BackArrow({ size = 15 }) {
 function LogoMark() {
   return (
     <span style={{ position: 'relative', width: 22, height: 22, borderRadius: 6, background: C.ink, flex: 'none', display: 'block' }}>
-      <span style={{ position: 'absolute', right: 4, bottom: 4, width: 7, height: 7, borderRadius: '50%', background: C.orange, display: 'block' }} />
+      <span style={{ position: 'absolute', right: 4, bottom: 4, width: 7, height: 7, borderRadius: '50%', background: '#FFFFFF', display: 'block' }} />
     </span>
   )
 }
@@ -146,7 +147,7 @@ export default function HomeDashboardPage({ initialNav = 'home' }) {
 
   const goHome = useCallback(() => {
     setStub(null); setActiveNav('home')
-    if (initialNav !== 'home') navigate('/home')
+    if (initialNav !== 'home') navigate('/studio')
   }, [initialNav, navigate])
 
   // Escape closes the mobile nav; ⌘K starts a new chat, ⌘\ toggles the sidebar.
@@ -193,7 +194,7 @@ export default function HomeDashboardPage({ initialNav = 'home' }) {
     if (id === 'home') { goHome(); newChat(); return }
     if (id === 'create') { goHome(); newChat(); setFocusSignal(n => n + 1); return }
     if (id === 'knowledge') { setStub(null); setActiveNav('knowledge'); navigate('/knowledge'); return }
-    if (id === 'agents') { navigate('/demo'); return }
+    if (id === 'agents') { navigate('/home'); return }
     // Posts, Agents and Analytics have no real page yet — show the
     // in-app placeholder the design uses for destinations outside its scope.
     setActiveNav(id)
@@ -222,12 +223,12 @@ export default function HomeDashboardPage({ initialNav = 'home' }) {
         .hn-home a { color: ${C.ink}; text-decoration: underline; text-underline-offset: 2px; }
         .hn-home a:hover { color: ${C.orange}; }
         .hn-home button { font: inherit; color: inherit; }
-        .hn-home textarea::placeholder, .hn-home input::placeholder { color: #9A958C; }
+        .hn-home textarea::placeholder, .hn-home input::placeholder { color: #767780; }
         @keyframes hn-home-dots { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
         @media (prefers-reduced-motion: reduce) { .hn-home [style*="animation"] { animation: none !important; } }
-        .hn-home-navbtn:hover { background: rgba(28,26,23,.045); }
+        .hn-home-navbtn:hover { background: rgba(28,28,31,.045); }
         .hn-home-chat:hover { background: #FFFFFF !important; }
-        .hn-home-iconbtn:hover { background: rgba(28,26,23,.06); color: ${C.ink}; }
+        .hn-home-iconbtn:hover { background: rgba(28,28,31,.06); color: ${C.ink}; }
       `}</style>
 
       {mobile && mobileNavOpen && (
@@ -238,7 +239,7 @@ export default function HomeDashboardPage({ initialNav = 'home' }) {
       <aside style={{
         position: mobile ? 'absolute' : 'relative', top: 0, left: 0, bottom: 0, zIndex: 40, flex: 'none',
         width: sbWidth, transform: mobile ? (mobileNavOpen ? 'translateX(0)' : 'translateX(-105%)') : 'none',
-        boxShadow: mobile && mobileNavOpen ? '0 20px 60px -10px rgba(28,26,23,.3)' : 'none',
+        boxShadow: mobile && mobileNavOpen ? '0 20px 60px -10px rgba(28,28,31,.3)' : 'none',
         display: 'flex', flexDirection: 'column', background: C.sidebarBg, borderRight: `1px solid ${C.borderSoft}`, padding: 12,
         transition: 'width .2s cubic-bezier(.2,.7,.2,1), transform .22s cubic-bezier(.2,.7,.2,1)', overflow: 'hidden',
       }}>
@@ -267,7 +268,7 @@ export default function HomeDashboardPage({ initialNav = 'home' }) {
                   display: 'flex', alignItems: 'center', gap: 11, height: 34, padding: '0 10px', border: 0, borderRadius: 8, cursor: 'pointer',
                   textAlign: 'left', fontSize: 13.5, fontWeight: 500, whiteSpace: 'nowrap',
                   background: active ? '#FFFFFF' : 'transparent', color: active ? C.ink : C.body,
-                  boxShadow: active ? '0 0 0 1px rgba(28,26,23,.07), 0 1px 2px rgba(28,26,23,.05)' : 'none',
+                  boxShadow: active ? '0 0 0 1px rgba(28,28,31,.07), 0 1px 2px rgba(28,28,31,.05)' : 'none',
                   transition: 'background .12s, color .12s',
                 }}
               >
@@ -289,7 +290,7 @@ export default function HomeDashboardPage({ initialNav = 'home' }) {
                 const pending = x.msgs.some(m => m.status === 'working')
                 return (
                   <button key={x.id} data-testid="hc-recent-chat" onClick={() => pickChat(x.id)} title={x.title} className="hn-home-chat"
-                    style={{ display: 'flex', alignItems: 'center', gap: 8, height: 34, flex: 'none', padding: '0 10px', border: 0, borderRadius: 8, cursor: 'pointer', textAlign: 'left', fontSize: 13, color: C.ink, background: on ? '#FFFFFF' : 'transparent', boxShadow: on ? '0 0 0 1px rgba(28,26,23,.07), 0 1px 2px rgba(28,26,23,.05)' : 'none' }}>
+                    style={{ display: 'flex', alignItems: 'center', gap: 8, height: 34, flex: 'none', padding: '0 10px', border: 0, borderRadius: 8, cursor: 'pointer', textAlign: 'left', fontSize: 13, color: C.ink, background: on ? '#FFFFFF' : 'transparent', boxShadow: on ? '0 0 0 1px rgba(28,28,31,.07), 0 1px 2px rgba(28,28,31,.05)' : 'none' }}>
                     <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{x.title}</span>
                     {pending && <span style={{ width: 6, height: 6, borderRadius: '50%', background: C.orange, animation: 'hn-home-dots 1s ease-in-out infinite', flex: 'none' }} />}
                   </button>
@@ -317,7 +318,7 @@ export default function HomeDashboardPage({ initialNav = 'home' }) {
       <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', position: 'relative' }}>
         {mobile && (
           <div style={{ height: 52, flex: 'none', display: 'flex', alignItems: 'center', gap: 10, padding: '0 10px 0 8px', borderBottom: `1px solid ${C.borderSoft}`, background: C.bg, position: 'relative', zIndex: 8 }}>
-            <button onClick={() => setMobileNavOpen(true)} title="Menu" className="hn-home-iconbtn" style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', border: 0, borderRadius: 8, background: 'transparent', color: '#3D3933', cursor: 'pointer' }}>
+            <button onClick={() => setMobileNavOpen(true)} title="Menu" className="hn-home-iconbtn" style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', border: 0, borderRadius: 8, background: 'transparent', color: '#3D3E45', cursor: 'pointer' }}>
               <MenuIcon />
             </button>
             <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -330,7 +331,7 @@ export default function HomeDashboardPage({ initialNav = 'home' }) {
         {onHome && (
           <HomeChat
             store={chats} mobile={mobile} displayName={displayName} initials={initials}
-            workspaceAgents={workspaceAgents} onOpenAgents={() => navigate('/demo')} kb={kbStatus} onOpenKnowledge={() => goNav('knowledge')} focusSignal={focusSignal}
+            workspaceAgents={workspaceAgents} onOpenAgents={() => navigate('/home')} kb={kbStatus} onOpenKnowledge={() => goNav('knowledge')} focusSignal={focusSignal}
           />
         )}
         {!stub && activeNav === 'knowledge' && (
@@ -346,11 +347,11 @@ export default function HomeDashboardPage({ initialNav = 'home' }) {
                 <BackArrow />
                 Home
               </button>
-              <span style={{ color: '#B5B0A7', fontSize: 13 }}>/</span>
+              <span style={{ color: '#A9AAB2', fontSize: 13 }}>/</span>
               <span style={{ fontSize: 13, color: C.faint, whiteSpace: 'nowrap' }}>{stub.name}</span>
             </div>
             <div style={{ flex: 1, padding: 20, minHeight: 0 }}>
-              <div style={{ height: '100%', border: '1px solid rgba(28,26,23,.08)', borderRadius: 12, background: 'repeating-linear-gradient(135deg, #F3F1ED 0 10px, #F8F7F4 10px 20px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, textAlign: 'center' }}>
+              <div style={{ height: '100%', border: '1px solid rgba(28,28,31,.08)', borderRadius: 12, background: 'repeating-linear-gradient(135deg, #F2F2F4 0 10px, #FAFAFA 10px 20px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, textAlign: 'center' }}>
                 <div style={{ maxWidth: 420 }}>
                   <div style={{ fontFamily: FONT.mono, fontSize: 12, color: C.body, letterSpacing: '.02em' }}>{stub.name.toUpperCase()}</div>
                   <div style={{ fontSize: 13, color: C.faint, marginTop: 8, lineHeight: 1.5 }}>This section isn&rsquo;t built yet. It&rsquo;ll live here.</div>
