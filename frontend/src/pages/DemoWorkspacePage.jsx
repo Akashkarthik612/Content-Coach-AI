@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Bot, Building2, ChevronDown, FileText, GitBranch, MessageSquare, Plus, Users } from 'lucide-react'
+import { ArrowLeft, BookOpen, Bot, Building2, ChevronDown, Inbox, MessageSquare, Plus, SquarePen, Users, Workflow } from 'lucide-react'
 import { addWorkspaceMember, archiveWorkspaceAgent, createWorkspace, getWorkspace, getWorkspaceKnowledge, listConversations, listTeams, listWorkspaceAgents, listWorkflows, listWorkspaces, workspaceError } from '../api/workspaces'
+import { AgentAvatar, PersonAvatar } from './demo/avatars'
 import AgentBuilder from './demo/AgentBuilder'
 import KnowledgePanel from './demo/KnowledgePanel'
 import SharedConversation from './demo/SharedConversation'
 import WorkflowPanel from './demo/WorkflowPanel'
 import TeamsPanel from './demo/TeamsPanel'
 import { GoogleDocsConnection } from './demo/ToolSettings'
-import { Dialog, ErrorMessage, TextContent, WorkspaceTopbar } from './demo/shared'
+import { Dialog, ErrorMessage, TextContent } from './demo/shared'
+import { IS_DEMO_COMPANY } from '../lib/demoCompany'
 import '@fontsource-variable/inter'
 import './demo/demo.css'
 import { agentDraftKey, readAgentDraft } from './demo/agentDraft'
@@ -74,31 +76,63 @@ function WorkspaceContent({ workspaceId, workspaces, selectWorkspace, onCreate, 
   const usableAgents = agents.filter(agent => agent.can_use !== false)
   const chatAgents = usableAgents.filter(agent => currentChat?.scope !== 'legacy' || !agent.team_id)
   const admin = workspace.role === 'admin'
-  return <div className="demo-layout">
-    <aside className="demo-sidebar" aria-label="Workspace navigation">
+  const reviewChats = conversations.filter(item => item.awaiting_review)
+  const reviewRuns = workflows.filter(item => item.status === 'awaiting_review')
+  const waiting = reviewChats.length + reviewRuns.length
+  const me = workspace.members.find(member => member.user_id === workspace.user_id)
+  const myName = me?.username || me?.email || 'You'
+  const inChat = tab === 'chat' && !!conversationId
+  const views = [
+    { key: 'review', label: 'To review', Icon: Inbox, count: waiting },
+    { key: 'agents', label: 'Agents', Icon: Bot, group: 'Build & manage' },
+    { key: 'workflows', label: 'Workflows', Icon: Workflow, current: tab === 'workflow' },
+    { key: 'teams', label: 'Teams', Icon: Users },
+    { key: 'documents', label: 'Documents', Icon: BookOpen, group: 'Knowledge' },
+  ]
+  const viewButtons = views.map(({ key, label, Icon, count, current, group }) => [
+    group && !inChat && <h2 key={group}>{group}</h2>,
+    <button key={key} type="button" title={inChat ? label : undefined} aria-label={count ? `${label}, ${count} waiting` : label} aria-current={current ? 'page' : undefined} onClick={() => setSection(key)}><Icon size={18} />{!inChat && <span>{label}</span>}{count > 0 && <small>{count}</small>}</button>,
+  ])
+  const newChat = () => navigate('chat', '', { mode })
+  const chatList = <>
+    <div className="honne-chat-toggle" role="group" aria-label="Chat visibility">
+      <button type="button" aria-pressed={mode === 'personal'} onClick={() => navigate('chat', '', { mode: 'personal' })}>Personal</button>
+      <button type="button" aria-pressed={mode === 'cross_team'} onClick={() => navigate('chat', '', { mode: 'cross_team' })}>Cross-team</button>
+    </div>
+    {mode === 'cross_team' && teams.length > 0 && <label className="honne-team-filter"><span className="demo-sr-only">Filter conversations by team</span><select value={teamId} onChange={event => filterTeam(event.target.value)}><option value="">All teams</option>{teams.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label>}
+    <div className="demo-sidebar-recents"><ul className="demo-recent-list">{visibleChats.map(item => <li key={item.id}><button type="button" aria-label={item.title} aria-current={tab === 'chat' && conversationId === item.id ? 'page' : undefined} onClick={() => navigate('chat', item.id, { mode })} title={item.title}>{!inChat && <MessageSquare size={16} />}<span>{item.title}{(inChat || item.awaiting_review) && <small className={item.awaiting_review ? 'honne-waiting' : undefined}>{item.awaiting_review ? 'Waiting for approval' : item.teams?.map(team => team.name).join(', ') || 'Only you'}</small>}</span></button></li>)}</ul>
+      {!visibleChats.length && <p className="demo-small demo-muted">No conversations yet.</p>}
+    </div>
+  </>
+  return <div className={inChat ? 'demo-layout honne-in-chat' : 'demo-layout'}>
+    {inChat ? <>
+      <nav className="honne-rail" aria-label="Workspace navigation">
+        <Link className="demo-brand" to="/home" aria-label="Honne home">h</Link>
+        <span className="demo-company-mark" title={workspace.name}>{workspace.name[0].toUpperCase()}</span>
+        <button type="button" title="New chat" aria-label="New chat" onClick={newChat}><SquarePen size={18} /></button>
+        {viewButtons}
+        <button type="button" className="honne-rail-account" title={myName} aria-label="People & workspace" onClick={() => setSection('people')}><PersonAvatar id={workspace.user_id} name={myName} size={32} /></button>
+      </nav>
+      <aside className="honne-chats" aria-label="Chats"><h2>Chats</h2>{chatList}
+        {usableAgents.length > 0 && <><h3>Agents</h3><ul className="honne-agent-list">{usableAgents.map(agent => <li key={agent.id}><button type="button" title={agent.description} onClick={() => navigate('chat', '', { mode: 'personal', agent: agent.handle })}><AgentAvatar handle={agent.handle} /><span>{agent.name}<small>@{agent.handle}</small></span></button></li>)}</ul></>}
+      </aside>
+    </> : <aside className="demo-sidebar" aria-label="Workspace navigation">
       <Link className="demo-brand" to="/home" aria-label="Honne home">honne<span>AI</span></Link>
       <div className="demo-workspace-picker"><span className="demo-company-mark">{workspace.name[0].toUpperCase()}</span><label className="demo-sr-only" htmlFor="workspace-picker">Selected workspace</label><select id="workspace-picker" value={workspaceId} onChange={e => selectWorkspace(e.target.value)}>{workspaces.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select><ChevronDown size={14} /></div>
-      <button className="demo-new-button" type="button" onClick={() => navigate('chat', '', { mode })}><Plus size={16} />New chat</button>
-      <div className="honne-chat-toggle" role="group" aria-label="Chat visibility">
-        <button type="button" aria-pressed={mode === 'personal'} onClick={() => navigate('chat', '', { mode: 'personal' })}>Personal</button>
-        <button type="button" aria-pressed={mode === 'cross_team'} onClick={() => navigate('chat', '', { mode: 'cross_team' })}>Cross-team</button>
-      </div>
-      {mode === 'cross_team' && teams.length > 0 && <label className="honne-team-filter"><span className="demo-sr-only">Filter conversations by team</span><select value={teamId} onChange={event => filterTeam(event.target.value)}><option value="">All teams</option>{teams.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label>}
-      <div className="demo-sidebar-recents"><ul className="demo-recent-list">{visibleChats.map(item => <li key={item.id}><button type="button" aria-current={tab === 'chat' && conversationId === item.id ? 'page' : undefined} onClick={() => navigate('chat', item.id, { mode })} title={item.title}><MessageSquare size={14} /><span>{item.title}</span></button></li>)}</ul>
-        {!visibleChats.length && <p className="demo-small demo-muted">No conversations yet.</p>}
-      </div>
-      <nav className="demo-side-nav" aria-label="Workspace views">
-        <button type="button" onClick={() => setSection('teams')}><Users size={17} />Teams</button>
-        <button type="button" onClick={() => setSection('agents')}><Bot size={17} />Agents</button>
-        <button type="button" onClick={() => setSection('documents')}><FileText size={17} />Documents</button>
-        <button type="button" aria-current={tab === 'workflow' ? 'page' : undefined} onClick={() => setSection('workflows')}><GitBranch size={17} />Workflows</button>
-      </nav>
-      <div className="demo-sidebar-footer"><button type="button" onClick={() => setSection('people')}><Users size={16} />People & workspace<span>{workspace.members.length}</span></button><button type="button" onClick={onCreate}><Plus size={16} />Add workspace</button><Link to="/home"><ArrowLeft size={15} />Back to studio</Link><div className="demo-account"><span className="demo-avatar">{(workspace.members.find(member => member.user_id === workspace.user_id)?.username || 'H')[0]}</span><span>{admin ? 'Workspace admin' : 'Workspace member'}<small>{workspace.name}</small></span></div></div>
-    </aside>
+      <button className="demo-new-button" type="button" onClick={newChat}><SquarePen size={18} />New chat</button>
+      {chatList}
+      <nav className="demo-side-nav" aria-label="Workspace views">{viewButtons}</nav>
+      <div className="demo-sidebar-footer"><button type="button" onClick={onCreate}><Plus size={16} />Add workspace</button>{!IS_DEMO_COMPANY && <Link to="/home"><ArrowLeft size={16} />Back to studio</Link>}
+        <button type="button" className="demo-account" aria-label="People & workspace" onClick={() => setSection('people')}><PersonAvatar id={workspace.user_id} name={myName} size={32} /><span>{myName}<small>{admin ? 'Workspace admin' : 'Workspace member'}</small></span></button></div>
+    </aside>}
     <main className="demo-main"><ErrorMessage>{error}</ErrorMessage>{tab === 'chat' ? <>
-      <WorkspaceTopbar workspaceName={workspace.name} title={currentChat?.title || 'New chat'} />
-      <SharedConversation key={conversationId || `${mode}:${teamId}:${initialAgent}`} workspaceId={workspaceId} mode={mode} autoPreview={autoPreview} members={workspace.members} teams={teams} initialTeam={teamId} initialAgent={initialAgent} agents={chatAgents} conversationId={conversationId} onSelect={(id, openResult) => navigate('chat', id, { mode, preview: openResult ? '1' : '' })} onRefresh={refresh} />
+      <SharedConversation key={conversationId || `${mode}:${teamId}:${initialAgent}`} workspaceId={workspaceId} userId={workspace.user_id} title={currentChat?.title} mode={mode} autoPreview={autoPreview} members={workspace.members} teams={teams} initialTeam={teamId} initialAgent={initialAgent} agents={chatAgents} conversationId={conversationId} onSelect={(id, openResult) => navigate('chat', id, { mode, preview: openResult ? '1' : '' })} onRefresh={refresh} />
     </> : <WorkflowPanel key={runId || 'new-run'} workspaceId={workspaceId} workspaceName={workspace.name} agents={usableAgents.filter(agent => !agent.team_id)} members={workspace.members} runId={runId} onSelect={id => navigate('workflow', id)} onRefresh={refresh} />}</main>
+    {section === 'review' && <Dialog title="To review" onClose={() => setSection('')}><div className="demo-panel-body">
+      {!waiting && <p className="demo-muted">Nothing is waiting for a decision.</p>}
+      <ul className="demo-recent-list">{reviewChats.map(item => <li key={item.id}><button type="button" onClick={() => { setSection(''); navigate('chat', item.id, { mode: item.scope === 'cross_team' ? 'cross_team' : 'personal' }) }}><MessageSquare size={16} />{item.title}</button></li>)}
+        {reviewRuns.map(item => <li key={item.id}><button type="button" onClick={() => { setSection(''); navigate('workflow', item.id) }}><Workflow size={16} />{item.title || item.request}</button></li>)}</ul>
+    </div></Dialog>}
     {section === 'teams' && <Dialog title="Teams" onClose={() => setSection('')}><div className="demo-panel-body"><TeamsPanel workspaceId={workspaceId} teams={teams} members={workspace.members} userId={workspace.user_id} admin={admin} onRefresh={refresh} /></div></Dialog>}
     {section === 'workflows' && <Dialog title="Workflows" onClose={() => setSection('')}><div className="demo-panel-body demo-form">
       <button className="demo-primary" type="button" onClick={() => { setSection(''); navigate('workflow', '') }}>New workflow</button>
@@ -106,7 +140,7 @@ function WorkspaceContent({ workspaceId, workspaces, selectWorkspace, onCreate, 
       {conversations.some(item => item.scope === 'legacy') && <details><summary>Previous workspace conversations</summary><ul className="demo-recent-list">{conversations.filter(item => item.scope === 'legacy').map(item => <li key={item.id}><button type="button" onClick={() => { setSection(''); navigate('chat', item.id, { mode: 'personal' }) }}>{item.title}</button></li>)}</ul></details>}
     </div></Dialog>}
     {section === 'documents' && <Dialog title="Documents" onClose={() => setSection('')} wide><div className="demo-panel-body"><KnowledgePanel workspaceId={workspaceId} knowledge={knowledge} admin={admin} onRefresh={refresh} /><GoogleDocsConnection workspaceId={workspaceId} /></div></Dialog>}
-    {section === 'agents' && <Dialog title="Workspace agents" onClose={() => setSection('')} wide><div className="demo-panel-body"><div className="demo-section-title"><p className="demo-muted">Specialists configured by your workspace.</p>{admin && <button className="demo-primary" type="button" onClick={() => setBuilder({})}><Plus size={14} />Create agent</button>}</div>{agents.map(agent => <section className="demo-agent-row" key={agent.id}><div><strong>{agent.name} <span>@{agent.handle}</span></strong><span>v{agent.version}</span></div><TextContent content={agent.description} /><p className="demo-small demo-muted">{teams.find(team => team.id === agent.team_id)?.name || 'Workspace'} · {agent.responsibility}</p>{agent.can_use !== false && <button type="button" onClick={() => { setSection(''); navigate('chat', '', { mode: 'personal', agent: agent.handle }) }}>Chat</button>}{admin && <div className="demo-agent-actions"><button type="button" onClick={() => setBuilder({ agent })}>Edit / Try</button><button className="demo-text-button" type="button" disabled={archiving === agent.id} onClick={() => archive(agent.id)}>{archiving === agent.id ? 'Archiving…' : 'Archive'}</button></div>}</section>)}{!agents.length && <p>Create specialists with their own instructions and knowledge permissions.</p>}</div></Dialog>}
+    {section === 'agents' && <Dialog title="Workspace agents" onClose={() => setSection('')} wide><div className="demo-panel-body"><div className="demo-section-title"><p className="demo-muted">Specialists configured by your workspace.</p>{admin && <button className="demo-primary" type="button" onClick={() => setBuilder({})}><Plus size={14} />Create agent</button>}</div>{agents.map(agent => <section className="demo-agent-row" key={agent.id}><div><AgentAvatar handle={agent.handle} /><strong>{agent.name} <span>@{agent.handle}</span></strong><span>v{agent.version}</span></div><TextContent content={agent.description} /><p className="demo-small demo-muted">{teams.find(team => team.id === agent.team_id)?.name || 'Workspace'} · {agent.responsibility}</p>{agent.can_use !== false && <button type="button" onClick={() => { setSection(''); navigate('chat', '', { mode: 'personal', agent: agent.handle }) }}>Chat</button>}{admin && <div className="demo-agent-actions"><button type="button" onClick={() => setBuilder({ agent })}>Edit / Try</button><button className="demo-text-button" type="button" disabled={archiving === agent.id} onClick={() => archive(agent.id)}>{archiving === agent.id ? 'Archiving…' : 'Archive'}</button></div>}</section>)}{!agents.length && <p>Create specialists with their own instructions and knowledge permissions.</p>}</div></Dialog>}
     {section === 'people' && <Dialog title="People & workspace" onClose={() => setSection('')}><div className="demo-panel-body"><div className="demo-section-title"><h3>{workspace.name}</h3>{admin && <button type="button" onClick={() => setAddingMember(true)}><Plus size={14} />Add employee</button>}</div><ul className="demo-members">{workspace.members.map(member => <li key={member.user_id}><span className="demo-avatar">{(member.username || member.email || '?')[0].toUpperCase()}</span><div><strong>{member.username || member.email}</strong><small>{member.role}{member.user_id === workspace.user_id ? ' · you' : ''}</small></div></li>)}</ul></div></Dialog>}
     {builder && <AgentBuilder workspaceId={workspaceId} {...builder} knowledge={knowledge} teams={teams} onClose={() => { sessionStorage.removeItem(agentDraftKey(workspaceId)); setBuilder(null) }} onSaved={async agent => { await refresh(); if (agent && agent.can_use !== false) { setSection(''); navigate('chat', '', { mode: 'personal', agent: agent.handle }) } }} />}
     {addingMember && <MemberForm workspaceId={workspaceId} onClose={() => setAddingMember(false)} onSaved={refresh} />}

@@ -2,7 +2,7 @@
 flow). Google and the background sync are stubbed: no network calls."""
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qs, urlparse
 
 import pytest
@@ -89,7 +89,7 @@ def google(monkeypatch):
     state = {"grant": None, "account": {"permission_id": "perm-1", "email": "a@x.com"}}
 
     def grant(scope=DRIVE_SCOPE, refresh="1//refresh", access="ya29.access"):
-        return TokenGrant(access, datetime.now(timezone.utc) + timedelta(hours=1), scope, refresh)
+        return TokenGrant(access, datetime.now(UTC) + timedelta(hours=1), scope, refresh)
 
     state["grant"] = grant()
 

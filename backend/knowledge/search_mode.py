@@ -46,9 +46,15 @@ def detect_search_mode(db: Session) -> str:
 
 
 def scan_settings(mode: str) -> str:
-    """The SET LOCAL statement for a search transaction. LOCAL, never plain
+    """The SET LOCAL statements for a search transaction. LOCAL, never plain
     SET: behind Supabase's transaction pooler a session setting would leak to
     whoever gets the connection next."""
     if mode == ITERATIVE:
         return "SET LOCAL hnsw.iterative_scan = relaxed_order"
-    return "SET LOCAL enable_indexscan = off"
+    # The exact plans are enabled explicitly: if they were off too, every plan
+    # would be penalised equally and the planner could pick HNSW again.
+    return (
+        "SET LOCAL enable_indexscan = off; "
+        "SET LOCAL enable_seqscan = on; "
+        "SET LOCAL enable_bitmapscan = on"
+    )

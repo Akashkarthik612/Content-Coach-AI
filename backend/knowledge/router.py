@@ -12,7 +12,7 @@ A foreign source id is always 404, never 403, so ids don't leak.
 
 import asyncio
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -83,7 +83,7 @@ class SourceOut(BaseModel):
             last_run_at=s.last_run_at,
             last_error=s.last_error,
             needs_reconnect=s.status == "needs_reauth",
-            syncing=s.sync_lease_until is not None and s.sync_lease_until > datetime.now(timezone.utc),
+            syncing=s.sync_lease_until is not None and s.sync_lease_until > datetime.now(UTC),
         )
 
 

@@ -2,7 +2,7 @@
 # so we will have one DB table users which will host the user whoever logins so their user details will be stored here safely and can be used from here for other purposes so basically users and we will implement RLS for this
 
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import Column, DateTime, Text
 from sqlalchemy.dialects.postgresql import UUID
@@ -11,7 +11,7 @@ from backend.core.database import Base
 
 
 def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class User(Base):

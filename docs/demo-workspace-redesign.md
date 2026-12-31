@@ -1,7 +1,10 @@
 # Authenticated workspace redesign
 
-The `/demo` workspace uses a white reading canvas, beige sidebar and run header,
-self-hosted Inter, and one muted sage accent. Navigation contains workspace
+The `/demo` workspace uses a light grey canvas, grey side panels, white cards,
+self-hosted Inter, and near-black actions. An open chat replaces the sidebar with
+an icon rail and a chat list. A finished draft or report shows an approval card above
+the composer; the decision is saved once and shown to everyone in the chat. The
+agent builder keeps its test panel open beside the settings. Navigation contains workspace
 switching, recent runs and conversations, Documents, Agents, and workspace members.
 One deliverable is displayed at a time in a column no wider than 760px.
 

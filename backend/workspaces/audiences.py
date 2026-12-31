@@ -1,8 +1,15 @@
 """Chat audiences and agent grants. Callers derive identity from authentication."""
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, func, or_, select
 
-from backend.workspaces.models import Conversation, ConversationTeam, Team, TeamMember
+from backend.workspaces.models import (
+    ChatMessage,
+    Conversation,
+    ConversationTeam,
+    MessageReview,
+    Team,
+    TeamMember,
+)
 
 
 def team_membership(workspace_id, team_id, user_id):
@@ -47,6 +54,29 @@ def conversation_json(db, rows):
         .order_by(ConversationTeam.position)
     ):
         audiences.setdefault(conversation_id, []).append({"id": team_id, "name": name})
+    # A chat waits for a decision while its newest finished draft or report has none.
+    newest = (
+        select(ChatMessage.conversation_id, func.max(ChatMessage.seq).label("seq"))
+        .where(
+            ChatMessage.conversation_id.in_([row.id for row in rows]),
+            ChatMessage.role == "assistant",
+            ChatMessage.status == "ok",
+            ChatMessage.output_kind.in_(("draft", "report")),
+        )
+        .group_by(ChatMessage.conversation_id)
+        .subquery()
+    )
+    waiting = set(
+        db.scalars(
+            select(ChatMessage.conversation_id)
+            .join(
+                newest,
+                and_(newest.c.conversation_id == ChatMessage.conversation_id, newest.c.seq == ChatMessage.seq),
+            )
+            .outerjoin(MessageReview, MessageReview.message_id == ChatMessage.id)
+            .where(MessageReview.message_id.is_(None))
+        )
+    )
     return [
         {
             "id": row.id,
@@ -55,6 +85,7 @@ def conversation_json(db, rows):
             "teams": audiences.get(row.id, []),
             "created_by": row.created_by,
             "updated_at": row.updated_at,
+            "awaiting_review": row.id in waiting,
         }
         for row in rows
     ]

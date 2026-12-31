@@ -19,7 +19,7 @@ import logging
 from collections import deque
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal, Protocol
 from uuid import UUID
 
@@ -85,7 +85,7 @@ def classify(mime_type: str, name: str) -> Kind | None:
 
 
 def _parse_time(value: str | None) -> datetime | None:
-    return datetime.fromisoformat(value.replace("Z", "+00:00")) if value else None
+    return datetime.fromisoformat(value) if value else None
 
 
 def _meta(f: dict[str, Any]) -> FileMeta:
@@ -248,7 +248,7 @@ class StoredTokenProvider:
         self._cached: tuple[str, datetime] | None = None  # one DB read per run, not per request
 
     def _fresh(self, token: str | None, expires_at: datetime | None) -> bool:
-        return bool(token and expires_at and expires_at - self.REFRESH_MARGIN > datetime.now(timezone.utc))
+        return bool(token and expires_at and expires_at - self.REFRESH_MARGIN > datetime.now(UTC))
 
     async def access_token(self, force_refresh: bool = False) -> str:
         if not force_refresh and self._cached and self._fresh(*self._cached):

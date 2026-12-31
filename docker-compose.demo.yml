@@ -1,0 +1,39 @@
+# Try Honne with the fictional company L'Etoile. Needs Docker and a Gemini API key.
+#
+#   LANGCHAIN_API_KEY_GEMINI=your_key docker compose -f docker-compose.demo.yml up --build
+#
+# Then open http://localhost:8080. There is no sign-in, so it only listens on
+# this computer. Start over: docker compose -f docker-compose.demo.yml down -v
+name: honne-demo
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: honne_demo
+    volumes:
+      - demo_data:/var/lib/postgresql/data
+    healthcheck:
+      # -h: the first-start init server listens on the socket only.
+      test: ["CMD-SHELL", "pg_isready -U postgres -h 127.0.0.1"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  honne:
+    build:
+      context: .
+      dockerfile: Dockerfile.demo
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/honne_demo
+      LANGCHAIN_API_KEY_GEMINI: ${LANGCHAIN_API_KEY_GEMINI:?Set it to your Gemini API key}
+      KNOWLEDGE_SYNC_ENABLED: "false"
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  demo_data:

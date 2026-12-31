@@ -1,0 +1,12 @@
+# Only what Dockerfile.demo copies, and never local secrets.
+*
+!requirements.txt
+!alembic.ini
+!backend
+!frontend
+**/.env
+**/.env.*
+**/node_modules
+**/dist
+**/__pycache__
+**/tests

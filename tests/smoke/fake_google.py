@@ -23,7 +23,7 @@ import re
 import secrets
 import threading
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qs, urlencode
 
 from fastapi import FastAPI, Request
@@ -43,7 +43,7 @@ class DriveFile:
     mime_type: str
     parents: list[str]
     content: str = ""
-    modified: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    modified: datetime = field(default_factory=lambda: datetime.now(UTC))
     trashed: bool = False
 
     def as_json(self) -> dict:
@@ -129,7 +129,7 @@ class FakeGoogle:
     @staticmethod
     def _later_than(previous: datetime) -> datetime:
         # Drive keeps milliseconds: make sure an edit always moves modifiedTime.
-        return max(datetime.now(timezone.utc), previous + timedelta(milliseconds=1))
+        return max(datetime.now(UTC), previous + timedelta(milliseconds=1))
 
     # ── HTTP ──
 

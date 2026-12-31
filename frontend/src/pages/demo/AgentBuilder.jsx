@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { createWorkspaceAgent, previewWorkspaceAgent, updateWorkspaceAgent, workspaceError } from '../../api/workspaces'
 import { Dialog, ErrorMessage, Sources, TextContent } from './shared'
+import { RotateCcw } from 'lucide-react'
+import { AgentAvatar } from './avatars'
 import ToolSettings from './ToolSettings'
 import { agentDraftKey, readAgentDraft } from './agentDraft'
 
@@ -16,9 +18,13 @@ export default function AgentBuilder({ workspaceId, agent, template, knowledge, 
   const [form, setForm] = useState(() => ({ ...EMPTY, ...(template ? { ...TEMPLATES[template], workflow_role: template } : {}), ...(agent ?? {}), ...(readAgentDraft(workspaceId)?.form || {}) }))
   const [message, setMessage] = useState('')
   const [preview, setPreview] = useState(null)
+  const [asked, setAsked] = useState('')
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
-  const set = (key, value) => { setForm(previous => ({ ...previous, [key]: value })); setPreview(null) }
+  const [testError, setTestError] = useState('')
+  // A test answer belongs to the settings that produced it.
+  const clearTest = () => { setAsked(''); setPreview(null); setTestError('') }
+  const set = (key, value) => { setForm(previous => ({ ...previous, [key]: value })); clearTest() }
   const toggle = (key, value) => set(key, form[key].includes(value) ? form[key].filter(item => item !== value) : [...form[key], value])
   const configuration = () => Object.fromEntries(Object.keys(EMPTY).map(key => [key, form[key] ?? EMPTY[key]]))
 
@@ -43,13 +49,14 @@ export default function AgentBuilder({ workspaceId, agent, template, knowledge, 
     finally { setBusy('') }
   }
   async function tryAgent() {
-    setBusy('preview'); setError(''); setPreview(null)
+    setBusy('preview'); setTestError(''); setPreview(null); setAsked(message.trim())
     try { setPreview(await previewWorkspaceAgent(workspaceId, buildConfiguration(), message.trim())) }
-    catch (err) { setError(workspaceError(err)) }
+    catch (err) { setTestError(workspaceError(err)) }
     finally { setBusy('') }
   }
-  return <Dialog title={agent ? `Edit @${agent.handle} · version ${agent.version}` : 'Create a company agent'} onClose={onClose} wide>
-    <form onSubmit={save} className="demo-builder">
+  return <Dialog title={agent ? `Edit @${agent.handle} · version ${agent.version}` : 'Create a company agent'} onClose={onClose} split>
+    <form onSubmit={save} className="honne-builder">
+      <div className="honne-builder-settings">
       <label>Name<input required maxLength={100} value={form.name} onChange={e => set('name', e.target.value)} /></label>
       <label>Instructions<textarea required rows={5} maxLength={8000} value={form.system_prompt} onChange={e => set('system_prompt', e.target.value)} /></label>
       <label>Team<select value={form.team_id || ''} onChange={e => set('team_id', e.target.value || null)}><option value="">Entire workspace</option>{teams.map(team => <option value={team.id} key={team.id}>{team.name}</option>)}</select></label>
@@ -66,14 +73,24 @@ export default function AgentBuilder({ workspaceId, agent, template, knowledge, 
         <label>Model<select value={form.model} onChange={e => set('model', e.target.value)}><option value="gemini-3.5-flash">Gemini 3.5 Flash</option></select></label>
         <label>Guardrails<textarea rows={2} maxLength={2000} value={form.guardrails ?? ''} onChange={e => set('guardrails', e.target.value)} /></label>
       <ToolSettings workspaceId={workspaceId} enabled={form.enabled_tools} onToggle={tool => toggle('enabled_tools', tool)} beforeConnect={() => sessionStorage.setItem(agentDraftKey(workspaceId), JSON.stringify({ form, agent, template }))} />
-      <section className="demo-preview"><h3>Try before saving</h3><label>Test message<textarea rows={2} maxLength={8000} value={message} onChange={e => setMessage(e.target.value)} placeholder="Ask a question about the selected company documents" /></label>
-        <button type="button" onClick={tryAgent} disabled={!!busy || !message.trim()}>{busy === 'preview' ? 'Agent is answering…' : 'Try agent'}</button>
-        {preview && <div aria-live="polite"><TextContent content={preview.content} />{preview.note && <TextContent content={preview.note} />}<Sources sources={preview.sources} />
-          {preview.steps.length > 0 && <p className="demo-small demo-muted">Tools: {preview.steps.map(step => step.tool_name).join(', ')}</p>}</div>}
-      </section>
       </details>
       <ErrorMessage>{error}</ErrorMessage>
       <footer><button type="button" onClick={onClose}>Cancel</button><button className="demo-primary" disabled={!!busy} type="submit">{busy === 'save' ? 'Saving…' : agent ? 'Save changes' : 'Create & chat'}</button></footer>
+      </div>
+      <section className="honne-test" aria-label="Test">
+        <header><h3>Test</h3><span className="demo-small demo-muted">Uses your unsaved changes</span>{asked && <button type="button" className="demo-icon" aria-label="Clear test" disabled={!!busy} onClick={clearTest}><RotateCcw size={16} /></button>}</header>
+        <div className="honne-test-chat" aria-live="polite">
+          {!asked && <p className="demo-muted">Ask a question to see how this agent answers, and what it can’t read, before you save it.</p>}
+          {asked && <div className="honne-message honne-message-user"><div className="honne-bubble">{asked}</div></div>}
+          {asked && <header><AgentAvatar handle={buildConfiguration().handle} size={26} /><strong>{form.name || 'New agent'}</strong></header>}
+          {busy === 'preview' && <p role="status">Agent is answering…</p>}
+          <ErrorMessage>{testError}</ErrorMessage>
+          {asked && preview && <><TextContent content={preview.content} />{preview.note && <TextContent content={preview.note} />}<Sources sources={preview.sources} />
+            {preview.steps.length > 0 && <p className="demo-small demo-muted">Tools: {preview.steps.map(step => step.tool_name.replaceAll('_', ' ')).join(', ')}</p>}</>}
+        </div>
+        <label>Test message<textarea rows={2} maxLength={8000} value={message} onChange={e => setMessage(e.target.value)} placeholder={form.name ? `Ask ${form.name} something` : 'Ask this agent something'} /></label>
+        <button type="button" onClick={tryAgent} disabled={!!busy || !message.trim() || !form.name.trim() || !form.system_prompt.trim()}>{busy === 'preview' ? 'Agent is answering…' : 'Try agent'}</button>
+      </section>
     </form>
   </Dialog>
 }

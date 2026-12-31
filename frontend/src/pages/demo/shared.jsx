@@ -1,18 +1,18 @@
 import { useEffect, useRef } from 'react'
 import Markdown, { defaultUrlTransform } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { X, ExternalLink, ChevronRight, GitBranch } from 'lucide-react'
+import { X, ExternalLink, ChevronRight, FileText, GitBranch } from 'lucide-react'
 import { statusLabel } from '../../api/workspaces'
 import { prepareMarkdown, remarkCleanProse } from './markdown'
 
-export function Dialog({ title, children, onClose, wide = false }) {
+export function Dialog({ title, children, onClose, wide = false, split = false }) {
   const ref = useRef(null)
   useEffect(() => {
     const element = ref.current
     element.showModal()
     return () => element.close()
   }, [])
-  return <dialog ref={ref} className={`demo-dialog ${wide ? 'demo-dialog-wide' : ''}`} onCancel={onClose} aria-label={title}>
+  return <dialog ref={ref} className={`demo-dialog ${split ? 'demo-dialog-split' : wide ? 'demo-dialog-wide' : ''}`} onCancel={onClose} aria-label={title}>
     <header><h2>{title}</h2><button type="button" className="demo-icon" onClick={onClose} aria-label="Close dialog"><X size={19} /></button></header>
     {children}
   </dialog>
@@ -22,7 +22,7 @@ export function ErrorMessage({ children }) {
   return children ? <p className="demo-error" role="alert">{children}</p> : null
 }
 
-export function Sources({ sources = [], expanded = false }) {
+export function Sources({ sources = [], expanded = false, chips = false }) {
   if (!sources.length) return <p className="demo-muted demo-small">No retrieved sources recorded.</p>
   const unique = [...new Map(sources.map(source => [source.source_id || source.document_id || source.url || source.title, source])).values()]
   const list = <ul>{unique.map((source, index) => {
@@ -34,7 +34,9 @@ export function Sources({ sources = [], expanded = false }) {
         {source.excerpt && <blockquote>{source.excerpt}</blockquote>}
         {safe && <details className="demo-source-address"><summary>Full source address</summary><a href={source.url} target="_blank" rel="noopener noreferrer">{source.url}</a></details>}</li>
     })}</ul>
-  return expanded ? <div className="demo-sources demo-sources-expanded">{list}</div> : <details className="demo-sources"><summary>{unique.length} retrieved {unique.length === 1 ? 'source' : 'sources'}</summary>{list}</details>
+  return expanded ? <div className="demo-sources demo-sources-expanded">{list}</div> : <details className={chips ? 'demo-sources honne-source-chips' : 'demo-sources'}><summary>{chips
+    ? <><span className="demo-sr-only">Sources: </span>{unique.slice(0, 3).map((source, index) => <span key={source.document_id || source.url || index}><FileText size={12} />{source.display_name || source.title || source.name || `Document ${index + 1}`}</span>)}{unique.length > 3 && <span>+{unique.length - 3}</span>}</>
+    : `${unique.length} retrieved ${unique.length === 1 ? 'source' : 'sources'}`}</summary>{list}</details>
 }
 
 const markdownComponents = {

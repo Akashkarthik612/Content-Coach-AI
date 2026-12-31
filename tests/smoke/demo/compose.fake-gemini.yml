@@ -1,0 +1,7 @@
+# Used by compose_check.py: Gemini is this computer's fake, not Google.
+services:
+  honne:
+    environment:
+      GEMINI_BASE_URL: http://host.docker.internal:8090
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

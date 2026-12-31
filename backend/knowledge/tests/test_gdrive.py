@@ -3,7 +3,7 @@ httpx.MockTransport with recorded-style Drive JSON. Never calls Google."""
 
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import httpx
 import pytest
@@ -315,7 +315,7 @@ async def test_full_listing_walks_folders_dedupes_and_resolves_root():
     listed = await con.full_listing()
     assert sorted(m.external_id for m in listed) == ["a", "b", "r1", "solo"]
     assert next(m for m in listed if m.external_id == "a").modified_at == datetime(
-        2026, 10, 1, 10, tzinfo=timezone.utc
+        2026, 10, 1, 10, tzinfo=UTC
     )
 
 

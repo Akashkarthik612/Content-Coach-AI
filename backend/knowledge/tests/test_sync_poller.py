@@ -7,7 +7,7 @@ import logging
 import uuid
 from contextlib import nullcontext
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import httpx
 import pytest
@@ -263,7 +263,7 @@ async def test_t15_hung_http_call_times_out_ends_the_run_and_frees_the_slot(sile
             config={"folder_ids": ["F"]},
             cursor=None,
             status="active",
-            last_success_at=datetime.now(timezone.utc),
+            last_success_at=datetime.now(UTC),
             last_error=None,
         )
     )

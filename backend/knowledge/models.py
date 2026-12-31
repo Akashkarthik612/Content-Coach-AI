@@ -7,7 +7,7 @@ composite foreign keys make the database reject a copy that doesn't match.
 """
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
@@ -31,7 +31,7 @@ PROVIDERS = ("gdrive", "upload")
 
 
 def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class KnowledgeSource(Base):

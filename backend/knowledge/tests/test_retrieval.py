@@ -4,7 +4,7 @@ Documents go in through the real IngestionPipeline with FakeEmbedder, so
 chunks, hashes and body are exactly what a sync would store."""
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import text
@@ -23,7 +23,7 @@ from backend.knowledge.retrieval import KnowledgeRetrievalService
 
 pytestmark = pytest.mark.integration
 
-T0 = datetime(2026, 10, 1, tzinfo=timezone.utc)
+T0 = datetime(2026, 10, 1, tzinfo=UTC)
 
 
 @pytest.fixture

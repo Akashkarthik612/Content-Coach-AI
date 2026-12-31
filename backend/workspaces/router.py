@@ -28,6 +28,7 @@ from backend.workspaces.models import (
     AgentVersion,
     Conversation,
     ConversationTeam,
+    MessageReview,
     Team,
     TeamMember,
     WorkflowReview,
@@ -44,6 +45,7 @@ from backend.workspaces.schemas import (
     ConversationIn,
     MemberIn,
     MessageIn,
+    MessageReviewIn,
     PreviewIn,
     ReviewIn,
     ShareIn,
@@ -473,11 +475,22 @@ def get_conversation(
     artifacts = {}
     for document in generated_documents(db, workspace_id, message_ids=[message.id for message, _ in messages]):
         artifacts.setdefault(document["message_id"], []).append(document)
+    reviews = {
+        review.message_id: {
+            "action": review.action,
+            "feedback": review.feedback,
+            "reviewed_by": review.reviewed_by,
+            "created_at": review.created_at,
+        }
+        for review in db.scalars(
+            select(MessageReview).where(MessageReview.message_id.in_([message.id for message, _ in messages]))
+        )
+    }
     return {
         **audiences.conversation_json(db, [row])[0],
         "messages": [
             {**chat.message_json(message), "agent_version": version,
-             "artifacts": artifacts.get(str(message.id), [])}
+             "artifacts": artifacts.get(str(message.id), []), "review": reviews.get(message.id)}
             for message, version in messages
         ],
     }
@@ -514,6 +527,25 @@ def retry_message(
     commit(db)
     background.add_task(chat.run_turn, access, message_id, attempt_id)
     return {"message_id": message_id, "status": "running"}
+
+
+@router.post("/{workspace_id}/conversations/{conversation_id}/messages/{message_id}/review")
+def review_message(
+    workspace_id: UUID,
+    conversation_id: UUID,
+    message_id: UUID,
+    body: MessageReviewIn,
+    request: Request,
+    background: BackgroundTasks,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    access = knowledge(request) if body.action == "request_changes" else None
+    turn = chat.review_message(db, workspace_id, user.id, conversation_id, message_id, body)
+    commit(db)
+    if turn:
+        background.add_task(chat.run_turn, access, *turn)
+    return {"message_id": message_id, "action": body.action, "revision_message_id": turn[0] if turn else None}
 
 
 @router.post("/{workspace_id}/workflows", status_code=202)

@@ -18,7 +18,7 @@ import asyncio
 import logging
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -135,7 +135,7 @@ class SyncService:
             # (includes the time they took to pick folders).
             report.first_success = True
             if source.created_at is not None:
-                report.since_connect_ms = int((datetime.now(timezone.utc) - source.created_at).total_seconds() * 1000)
+                report.since_connect_ms = int((datetime.now(UTC) - source.created_at).total_seconds() * 1000)
 
     async def _plan(
         self, db: Session, user_id: UUID, source: SourceRecord, connector: BaseConnector, report: SyncReport
@@ -244,7 +244,7 @@ class SyncService:
         embedded vs reused, and where the time went. since_edit_s = how long
         after the file's last edit it became searchable."""
         since_edit = (
-            int((datetime.now(timezone.utc) - meta.modified_at).total_seconds())
+            int((datetime.now(UTC) - meta.modified_at).total_seconds())
             if meta.modified_at is not None and result.status in ("created", "updated")
             else None
         )

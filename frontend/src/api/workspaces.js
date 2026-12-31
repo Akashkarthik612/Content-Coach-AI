@@ -27,6 +27,7 @@ export const createConversation = (id, input) => data(api.post(`${path(id)}/conv
 export const getConversation = (id, chatId) => data(api.get(`${path(id)}/conversations/${chatId}`))
 export const sendWorkspaceMessage = (id, chatId, message, outputKind = "answer") => data(api.post(`${path(id)}/conversations/${chatId}/messages`, { message, output_kind: outputKind }))
 export const retryWorkspaceMessage = (id, chatId) => data(api.post(`${path(id)}/conversations/${chatId}/retry`))
+export const reviewWorkspaceMessage = (id, chatId, messageId, input) => data(api.post(`${path(id)}/conversations/${chatId}/messages/${encodeURIComponent(messageId)}/review`, input))
 export const listWorkflows = id => data(api.get(`${path(id)}/workflows`))
 export const startWorkflow = (id, input) => data(api.post(`${path(id)}/workflows`, input))
 export const getWorkflow = (id, runId) => data(api.get(`${path(id)}/workflows/${runId}`))
@@ -64,6 +65,9 @@ const REASONS = {
   agent_unavailable: 'An agent in this run has been archived or is unavailable.',
   start_with_agent_mention: 'Start your first message with an @agent handle.',
   conversation_busy: 'Another employee is waiting for an answer in this conversation. Try again when it finishes.',
+  message_already_reviewed: 'A colleague has already decided on this draft.',
+  message_not_reviewable: 'Only a finished draft or report can be approved.',
+  message_not_found: 'This message is no longer available.',
   knowledge_tools_disabled: 'Enable KNOWLEDGE_TOOLS_ENABLED on the backend to run workspace agents.',
   workspace_workflow_unavailable: 'Workspace workflows are unavailable. Check backend knowledge and checkpoint setup.',
   workflow_review_conflict: 'This result has already been reviewed or changed. Refresh to see its current status.',
