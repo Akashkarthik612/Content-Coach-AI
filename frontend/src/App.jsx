@@ -12,6 +12,8 @@ import GDriveCallbackPage from './pages/GDriveCallbackPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import DemoWorkspacePage from './pages/DemoWorkspacePage';
 import { supabase } from './lib/supabaseClient';
+import { IS_DEMO_COMPANY } from './lib/demoCompany';
+import DemoGuide from './pages/demo/DemoGuide';
 
 // Dev-only switch — see AUTH_PROVIDER on the backend (backend/auth_local/).
 // Defaults to Supabase; never set VITE_AUTH_MODE=local outside local dev.
@@ -36,6 +38,15 @@ function RequireAuth({ children }) {
 }
 
 export default function App() {
+  // The sample company has one page and no sign-in.
+  if (IS_DEMO_COMPANY) return (
+    <DemoGuide>
+      <Routes>
+        <Route path="/demo" element={<DemoWorkspacePage />} />
+        <Route path="*" element={<Navigate to="/demo" replace />} />
+      </Routes>
+    </DemoGuide>
+  );
   return (
     <Routes>
       <Route path="/"         element={<LandingPage />} />

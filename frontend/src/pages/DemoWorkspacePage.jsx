@@ -10,6 +10,7 @@ import WorkflowPanel from './demo/WorkflowPanel'
 import TeamsPanel from './demo/TeamsPanel'
 import { GoogleDocsConnection } from './demo/ToolSettings'
 import { Dialog, ErrorMessage, TextContent } from './demo/shared'
+import { IS_DEMO_COMPANY } from '../lib/demoCompany'
 import '@fontsource-variable/inter'
 import './demo/demo.css'
 import { agentDraftKey, readAgentDraft } from './demo/agentDraft'
@@ -121,7 +122,7 @@ function WorkspaceContent({ workspaceId, workspaces, selectWorkspace, onCreate, 
       <button className="demo-new-button" type="button" onClick={newChat}><SquarePen size={18} />New chat</button>
       {chatList}
       <nav className="demo-side-nav" aria-label="Workspace views">{viewButtons}</nav>
-      <div className="demo-sidebar-footer"><button type="button" onClick={onCreate}><Plus size={16} />Add workspace</button><Link to="/home"><ArrowLeft size={16} />Back to studio</Link>
+      <div className="demo-sidebar-footer"><button type="button" onClick={onCreate}><Plus size={16} />Add workspace</button>{!IS_DEMO_COMPANY && <Link to="/home"><ArrowLeft size={16} />Back to studio</Link>}
         <button type="button" className="demo-account" aria-label="People & workspace" onClick={() => setSection('people')}><PersonAvatar id={workspace.user_id} name={myName} size={32} /><span>{myName}<small>{admin ? 'Workspace admin' : 'Workspace member'}</small></span></button></div>
     </aside>}
     <main className="demo-main"><ErrorMessage>{error}</ErrorMessage>{tab === 'chat' ? <>

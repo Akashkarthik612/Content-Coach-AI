@@ -8,6 +8,7 @@ import ReviewCard, { ReviewDecision } from './ReviewCard'
 import GeneratedDocuments from './GeneratedDocuments'
 import ResultPanel from './ResultPanel'
 import { resultNames } from './resultFormats'
+import { clearDemoDraft, readDemoDraft } from '../../lib/demoCompany'
 
 const PANEL_KINDS = ['report', 'chart', 'diagram']
 
@@ -19,8 +20,8 @@ function outputFor(text, selection) {
 
 export default function SharedConversation({ workspaceId, userId, title, members, agents, teams, mode, conversationId, onSelect, onRefresh, initialAgent, initialTeam, autoPreview }) {
   const [chat, setChat] = useState(null)
-  const [draft, setDraft] = useState('')
-  const [format, setFormat] = useState('auto')
+  const [draft, setDraft] = useState(() => readDemoDraft().text || '')
+  const [format, setFormat] = useState(() => readDemoDraft().format || 'auto')
   const [agentHandle, setAgentHandle] = useState(initialAgent || '')
   const ownTeams = teams.filter(team => team.is_member)
   const [homeTeam, setHomeTeam] = useState(ownTeams.find(team => team.id === initialTeam)?.id || ownTeams[0]?.id || '')
@@ -63,6 +64,7 @@ export default function SharedConversation({ workspaceId, userId, title, members
     return () => { live = false; clearTimeout(timer) }
   }, [workspaceId, conversationId, reload])
 
+  useEffect(clearDemoDraft, [])
   useEffect(() => { bottom.current?.scrollIntoView({ block: 'nearest' }) }, [newestId, newestStatus])
   useEffect(() => {
     if (!newestId || newestStatus !== 'ok' || !PANEL_KINDS.includes(newestKind) || autoOpened.current === newestId || !seen.current) return
@@ -133,7 +135,7 @@ export default function SharedConversation({ workspaceId, userId, title, members
           const mine = message.role === 'user'
           const panel = !mine && PANEL_KINDS.includes(message.output_kind) && message.status === 'ok'
           const draft = !mine && message.output_kind === 'draft' && message.status === 'ok'
-          const tools = message.steps?.filter(step => step.tool_name).length
+          const tools = message.steps?.filter(step => step.tool_name && step.event !== 'tool_started').length
           return <article className={mine ? 'honne-message honne-message-user' : 'honne-message'} key={message.id}>
             <header>{mine ? <><span>{timeLabel(message.created_at)}</span><strong>{employee(message.employee_id)}</strong><PersonAvatar id={message.employee_id} name={employee(message.employee_id)} size={26} /></>
               : <><AgentAvatar handle={message.agent_handle} /><strong>{agentName(message.agent_handle)}</strong>{tools > 0 && message.status === 'ok' && <span className="honne-steps"><Check size={14} />{tools} {tools === 1 ? 'step' : 'steps'}</span>}<span>{timeLabel(message.created_at)}</span></>}</header>

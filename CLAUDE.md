@@ -39,7 +39,7 @@ Portfolio project aimed at recruiters: prefer production-grade, well-tested, exp
 
 ### Commands
 Backend (repo root, venv active): `pip install -r requirements.txt -r requirements-test.txt` · `uvicorn backend.main:app --reload` · `alembic upgrade head` (migrations) · `ruff check backend` (lint).
-CI lints only the rebuilt code; to match it run `ruff check backend/main.py backend/ai backend/auth backend/knowledge backend/core/config.py backend/core/database.py tests scripts conftest.py`
+CI lints only the rebuilt code; to match it run `ruff check backend/main.py backend/ai backend/auth backend/demo backend/knowledge backend/core/config.py backend/core/database.py tests scripts conftest.py`
 (legacy modules outside that set still have known lint errors).
 Frontend (`frontend/`): `npm install` · `npm run dev` · `npm run build` · `npm run lint`.
 Single test: `pytest tests/unit/independent_agents/<file>.py::<test_name>`; by layer: `pytest -m integration` / `pytest -m smoke` (markers in `pytest.ini`).
@@ -85,7 +85,7 @@ The model: a **user** attaches **knowledge sources**, the app generates **posts*
 - `linkedin_auth`: one per user. LinkedIn OAuth token and profile.
 - `agent_threads`: one row per independent-agent chat. `id` is the LangGraph `thread_id`; holds owner, agent (linkedin|reddit|x),
   title, `turn_count`, the `busy_until` lease and `last_message_at`.
-- `workspace_message_reviews`: the one human decision (approve/reject/request_changes) on a chat draft or report; requested changes start the agent's revision in the same transaction (`chat.review_message`). Checkpoint tables (`checkpoints`, `checkpoint_*`) are created by `AsyncPostgresSaver.setup()` at startup, not by Alembic.
+- `workspace_message_reviews`: the one human decision (approve/reject/request_changes) on a chat draft or report; requested changes start the agent's revision in the same transaction (`chat.review_message`). Sample company: `backend/demo/` (`docker-compose.demo.yml`), a separate no-sign-in app; never import it from `backend.main`. Checkpoint tables (`checkpoints`, `checkpoint_*`) are created by `AsyncPostgresSaver.setup()` at startup, not by Alembic.
 - Knowledge store (`backend/knowledge/`, design in `Day_5.md`): `knowledge_sources` (one per connection: provider gdrive|upload,
   `config`, sync `cursor`, status) → `knowledge_documents` (one per file, `content_hash`, full normalized text in `body`, never embedded) → `knowledge_chunks` (text + `vector(768)`,
   `embedding_model` tag, HNSW cosine index). Children copy `user_id`/`source_id`; composite FKs keep the copies consistent.

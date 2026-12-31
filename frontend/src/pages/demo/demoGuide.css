@@ -1,0 +1,23 @@
+.honne-guide-layout { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100dvh; }
+.honne-guide-layout > .demo-root { height: 100%; }
+.honne-guide-status { padding: 40px; font: 15px/1.5 'Inter Variable', sans-serif; }
+.honne-guide { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 8px 16px; background: #1f1f21; color: #fff; font: 13px/1.4 'Inter Variable', sans-serif; }
+.honne-guide label { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.honne-guide select, .honne-guide button { font: inherit; border-radius: 8px; border: 1px solid #57575c; background: #323236; color: #fff; padding: 7px 10px; cursor: pointer; }
+.honne-guide button:disabled { opacity: .4; cursor: default; }
+.honne-guide :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.honne-guide-step { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.honne-guide-step button { display: grid; padding: 6px; }
+.honne-guide-step p { margin: 0; width: min(560px, 44vw); }
+.honne-guide-step strong, .honne-guide-step span { display: block; }
+.honne-guide-step strong { font-weight: 600; }
+.honne-guide-step span { color: #c9c9cf; }
+.honne-guide .honne-guide-start { background: #fff; color: #1f1f21; border-color: #fff; font-weight: 600; white-space: nowrap; }
+@media (max-width: 900px) {
+  .honne-guide { flex-wrap: wrap; gap: 10px; }
+  .honne-guide-step { order: 3; width: 100%; }
+  .honne-guide-step p { width: auto; flex: 1; }
+}
+@media (max-width: 760px) {
+  .honne-guide-layout { height: auto; grid-template-rows: auto auto; }
+}

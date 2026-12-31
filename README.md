@@ -98,6 +98,16 @@ flowchart LR
 ```
 
 
+## Try it with a sample company
+
+You need Docker and a [Gemini API key](https://aistudio.google.com/apikey).
+
+```bash
+LANGCHAIN_API_KEY_GEMINI=your_key docker compose -f docker-compose.demo.yml up --build
+```
+
+Open http://localhost:8080. The bar at the top lets you switch between five people at L'Etoile, a fictional company, and walks you through one support ticket in five steps. There is no sign-in, so the demo only listens on your computer.
+
 ## Installation
 
 To run Honne AI locally, follow these steps:

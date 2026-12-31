@@ -98,6 +98,8 @@
 .honne-chats { background: #f7f7f8; border-right: 1px solid var(--demo-line); padding: 16px 10px; display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: auto; scrollbar-width: thin; font-size: 14px; }
 .honne-chats > h2 { font-size: 15px; padding: 0 10px; }
 .honne-chats .demo-sidebar-recents { flex: none; overflow: visible; }
+.demo-recent-list, .demo-recent-list li, .demo-recent-list button, .demo-recent-list button > span { min-width: 0; max-width: 100%; }
+.demo-recent-list button > span { overflow: hidden; text-overflow: ellipsis; }
 .demo-root .honne-chats .demo-recent-list button { padding: 9px 12px; font-size: 14px; font-weight: 600; border-radius: 10px; }
 .honne-chat-toggle { background: #e6e6e9; border-radius: 10px; }
 .honne-agent-list { list-style: none; margin: 0; padding: 0; }
