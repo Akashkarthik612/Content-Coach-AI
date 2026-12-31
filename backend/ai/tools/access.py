@@ -39,6 +39,7 @@ class KnowledgeAccess:
 
         tools = build_knowledge_tools(ctx, self.service) if self.service is not None else []
         tools.extend(build_external_tools(ctx))
+        tools.extend(ctx.extra_tools)
         return await self.runner.run(llm, messages, tools, output_schema, ctx, spec)
 
 

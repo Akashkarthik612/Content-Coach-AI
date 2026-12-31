@@ -9,6 +9,7 @@ import logging
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from backend.ai.tools.registry import KNOWLEDGE_TOOLS
 from backend.auth.models import User
 from backend.demo import company
 from backend.knowledge.embedder import Embedder
@@ -80,7 +81,9 @@ def _create_company(db: Session, admin: company.Person, source_id) -> None:
     )
     db.flush()
     db.add_all(
-        TeamMember(workspace_id=workspace_id, team_id=team_ids[p.team], user_id=p.id) for p in company.PEOPLE
+        TeamMember(workspace_id=workspace_id, team_id=team_ids[team], user_id=p.id)
+        for p in company.PEOPLE
+        for team in (p.team, *p.also_in)
     )
     db.add(
         Conversation(
@@ -115,5 +118,6 @@ def _create_company(db: Session, admin: company.Person, source_id) -> None:
                 system_prompt=agent.instructions,
                 team_id=team_ids[agent.team],
                 document_ids=[id for path, id in documents.items() if company.may_read(agent, path)],
+                enabled_tools=[*KNOWLEDGE_TOOLS, *(["ask_agents"] if agent.asks_others else [])],
             ),
         )

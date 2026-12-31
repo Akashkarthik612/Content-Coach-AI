@@ -1,6 +1,11 @@
 import { test, expect, type Page } from '@playwright/test'
 import { fixture } from './fixtures'
 
+const activity = (days: number, empty: boolean) => ({
+  days, finished: empty ? 0 : days * 2, failed: empty ? 0 : 1, tokens: empty ? 0 : 12500, cost_usd: empty ? 0 : 0.004 * days, cost_is_partial: false, agents: [],
+  items: empty ? [] : [{ conversation_id: 'chat-2', scope: 'cross_team', title: 'Reply to the customer', request: '@chief Prepare the call', agent_handle: 'chief', helpers: ['support', 'sales'], output_kind: 'answer', finished_at: '2026-11-18T11:00:00Z' }],
+})
+
 async function open(page: Page, { empty = false, none = false, role = 'admin' } = {}) {
   const data = fixture()
   data.workspace.role = role
@@ -15,6 +20,7 @@ async function open(page: Page, { empty = false, none = false, role = 'admin' } 
       : tail[1] === 'tools' ? { tools: [], google_docs: { configured: false, connected: false } }
       : tail[1] === 'agents' ? (empty ? [] : data.agents)
       : tail[1] === 'teams' ? (empty ? [] : [{ id: 'marketing', name: 'Marketing', is_member: true }])
+      : tail[1] === 'activity' ? activity(Number(new URL(route.request().url()).searchParams.get('days')), empty)
       : tail[1] === 'workflows' ? (empty ? [] : data.runs)
       : tail[2] ? { id: tail[2], scope: 'personal', teams: [], messages: [] }
       : empty ? [] : [
@@ -31,10 +37,16 @@ test('home opens the overview with the real counts and leads to the work', async
   const main = page.getByRole('main')
   await expect(main.getByRole('heading', { level: 1 })).toContainText('Camille')
   await expect(page.getByRole('button', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
-  await expect(main.getByRole('button', { name: 'Waiting for a decision 2' })).toBeVisible()
-  await expect(main.getByRole('button', { name: 'Agents 3' })).toBeVisible()
+  const figures = main.locator('.honne-facts')
+  await expect(figures).toContainText('Waiting for a decision2')
+  await expect(figures).toContainText('Finished by agents21 failed')
+  await expect(figures).toContainText('Estimated model costunder $0.01')
+  await main.getByRole('button', { name: 'Last 7 days' }).click()
+  await expect(figures).toContainText('Finished by agents14')
+  await expect(figures).toContainText('$0.03')
+  await expect(main.getByRole('button', { name: /^Prepare the call/ })).toContainText('with @support, @sales in Reply to the customer')
   await expect(main.getByText('Finish setting up')).toHaveCount(0)
-  await main.getByRole('button', { name: /Reply to the customer/ }).click()
+  await main.getByRole('button', { name: /^Reply to the customer/ }).click()
   await expect(page).toHaveURL(/\/home\?.*view=chat.*conversation=chat-2.*mode=cross_team/)
   await page.getByRole('link', { name: 'Honne home' }).click()
   await main.getByRole('button', { name: /Préparer une synthèse/ }).click()

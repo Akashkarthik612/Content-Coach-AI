@@ -9,6 +9,7 @@ ToolName = Literal[
     "read_document",
     "web_search",
     "create_google_doc",
+    "ask_agents",
 ]
 KNOWLEDGE_TOOLS = ("search_knowledge", "find_documents", "list_documents", "read_document")
 TOOL_CATALOG = (
@@ -53,6 +54,13 @@ TOOL_CATALOG = (
         "description": "Create a formatted report in the account of the person running the agent. Google sharing settings apply.",
         "effect": "create",
         "connection": "google_docs",
+    },
+    {
+        "name": "ask_agents",
+        "label": "Ask other agents",
+        "description": "Split a request across up to three agents that the person running it can use.",
+        "effect": "read",
+        "connection": "agents",
     },
 )
 TOOL_NAMES = tuple(item["name"] for item in TOOL_CATALOG)

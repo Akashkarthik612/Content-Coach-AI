@@ -41,6 +41,7 @@ def guide() -> dict:
                 "prompt": step.prompt,
                 "output": step.output,
                 "shared": step.shared,
+                "view": step.view,
                 "look_for": step.look_for,
             }
             for step in company.STEPS

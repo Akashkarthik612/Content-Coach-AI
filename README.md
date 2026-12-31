@@ -106,7 +106,7 @@ You need Docker and a [Gemini API key](https://aistudio.google.com/apikey).
 LANGCHAIN_API_KEY_GEMINI=your_key docker compose -f docker-compose.demo.yml up --build
 ```
 
-Open http://localhost:8080. The bar at the top lets you switch between five people at L'Etoile, a fictional company, and walks you through one support ticket in five steps. There is no sign-in, so the demo only listens on your computer.
+Open http://localhost:8080. The bar at the top lets you switch between six people at L'Etoile, a fictional company, and walks you through eight steps: one support ticket from question to approved reply, a drawing, a brief written by several agents, and a day's overview. There is no sign-in, so the demo only listens on your computer.
 
 ## Installation
 

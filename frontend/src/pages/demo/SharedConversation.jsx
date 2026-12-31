@@ -6,16 +6,18 @@ import { timeLabel } from './time'
 import { AgentAvatar, PersonAvatar } from './avatars'
 import ReviewCard, { ReviewDecision } from './ReviewCard'
 import GeneratedDocuments from './GeneratedDocuments'
-import ResultPanel from './ResultPanel'
+import ResultPanel, { DrawnMessage } from './ResultPanel'
+import Colleagues from './Colleagues'
 import { resultNames } from './resultFormats'
 import { clearDemoDraft, readDemoDraft } from '../../lib/demoCompany'
 
-const PANEL_KINDS = ['report', 'chart', 'diagram']
+const PANEL_KINDS = ['report', 'chart']
 
 function outputFor(text, selection) {
   if (selection !== 'auto') return selection
-  const match = /\b(chart|bar chart|diagram|report|draft)\b/i.exec(text)
-  return match ? match[1].toLowerCase().replace('bar chart', 'chart') : 'answer'
+  if (/\b(draw|drawing|flow ?chart|diagram)\b/i.test(text)) return 'diagram'
+  const match = /\b(chart|report|draft)\b/i.exec(text)
+  return match ? match[1].toLowerCase() : 'answer'
 }
 
 export default function SharedConversation({ workspaceId, userId, title, members, agents, teams, mode, conversationId, onSelect, onRefresh, initialAgent, initialTeam, autoPreview }) {
@@ -139,14 +141,15 @@ export default function SharedConversation({ workspaceId, userId, title, members
           return <article className={mine ? 'honne-message honne-message-user' : 'honne-message'} key={message.id}>
             <header>{mine ? <><span>{timeLabel(message.created_at)}</span><strong>{employee(message.employee_id)}</strong><PersonAvatar id={message.employee_id} name={employee(message.employee_id)} size={26} /></>
               : <><AgentAvatar handle={message.agent_handle} /><strong>{agentName(message.agent_handle)}</strong>{tools > 0 && message.status === 'ok' && <span className="honne-steps"><Check size={14} />{tools} {tools === 1 ? 'step' : 'steps'}</span>}<span>{timeLabel(message.created_at)}</span></>}</header>
-            {panel ? <button className="honne-result-card" type="button" onClick={() => setPreviewId(message.id)}><FileText size={18} />Open {resultNames[message.output_kind].toLowerCase()}</button>
+            {!mine && <Colleagues steps={message.steps} running={message.status === 'running'} />}
+            {!mine && message.output_kind === 'diagram' && message.status === 'ok' ? <DrawnMessage message={message} /> : panel ? <button className="honne-result-card" type="button" onClick={() => setPreviewId(message.id)}><FileText size={18} />Open {resultNames[message.output_kind].toLowerCase()}</button>
               : <div className={mine ? 'honne-bubble' : draft ? 'honne-draft' : undefined}><TextContent content={message.content} /></div>}
             {message.review && <ReviewDecision review={message.review} name={employee(message.review.reviewed_by)} />}
             <GeneratedDocuments workspaceId={workspaceId} artifacts={message.artifacts || []} onRefresh={() => setReload(value => value + 1)} />
             {message.status === 'running' && <p role="status">Agent is working…</p>}
             {message.status === 'failed' && <div><ErrorMessage>{workspaceError({ response: { data: { detail: { reason: message.error_code } } } })}</ErrorMessage>{message.id === newest?.id && <button type="button" onClick={retry} disabled={busy}>Retry this turn</button>}</div>}
             {message.role === 'assistant' && message.status === 'ok' && <Sources sources={message.sources} chips />}
-            {!!message.steps?.length && <details className="demo-small demo-muted"><summary>Execution details</summary>{message.steps.map((step, index) => <p key={index}>{step.event.replaceAll('_', ' ')}{step.tool_name ? ` · ${step.tool_name}` : ''}{step.error_code ? ` · ${step.error_code}` : ''}</p>)}</details>}
+            {!!message.steps?.length && <details className="demo-small demo-muted"><summary>Execution details</summary>{message.steps.map((step, index) => <p key={index}>{step.event.replaceAll('_', ' ')}{step.event.startsWith('colleague_') ? ` · @${step.handle}` : ''}{step.tool_name ? ` · ${step.tool_name}` : ''}{step.error_code ? ` · ${step.error_code}` : ''}</p>)}</details>}
           </article>
         })}<div ref={bottom} />
       </div>
