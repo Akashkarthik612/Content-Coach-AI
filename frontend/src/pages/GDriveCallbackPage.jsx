@@ -25,7 +25,7 @@ export default function GDriveCallbackPage() {
       sessionStorage.removeItem('honne_docs_return');
       const destination = new URL(previous || `/demo?workspace=${encodeURIComponent(workspace || '')}&view=chat`, window.location.origin);
       const returnTo = result => {
-        const safe = destination.origin === window.location.origin && destination.pathname === '/demo';
+        const safe = destination.origin === window.location.origin && ['/demo', '/home'].includes(destination.pathname);
         const url = safe ? destination : new URL('/demo', window.location.origin);
         url.searchParams.set('docs', result);
         return url.pathname + url.search;

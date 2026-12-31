@@ -318,15 +318,15 @@ export default function LinkedInStudioPage() {
 
       {/* Rail */}
       <aside style={{ width: 56, flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '12px 0', background: '#F2F0EC', borderRight: '1px solid rgba(28,26,23,.07)', zIndex: 5 }}>
-        <button onClick={() => navigate('/home')} title="Honne home" style={{ ...railLink, marginBottom: 12 }}>
+        <button onClick={() => navigate('/studio')} title="Honne home" style={{ ...railLink, marginBottom: 12 }}>
           <span style={{ position: 'relative', width: 22, height: 22, borderRadius: 6, background: '#1C1A17', display: 'block' }}>
             <span style={{ position: 'absolute', right: 4, bottom: 4, width: 7, height: 7, borderRadius: '50%', background: '#F0662A', display: 'block' }} />
           </span>
         </button>
-        <button onClick={() => navigate('/home')} title="Home" className="hn-li-ghost" style={railLink}>
+        <button onClick={() => navigate('/studio')} title="Home" className="hn-li-ghost" style={railLink}>
           <Icon size={17}><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></Icon>
         </button>
-        <button onClick={() => navigate('/home')} title="Sources" className="hn-li-ghost" style={railLink}>
+        <button onClick={() => navigate('/studio')} title="Sources" className="hn-li-ghost" style={railLink}>
           <DbIcon />
         </button>
         <div style={{ width: 24, height: 1, background: 'rgba(28,26,23,.1)', margin: '10px 0' }} />

@@ -133,7 +133,7 @@ history comes from `post_publish_log.published_at`, never `posts.scheduled_at` (
 - **Limits:** a thread ends after `THREAD_TURN_LIMIT` (15) turns, and the UI tells the user to start a new chat; history is never trimmed silently.
   A `busy_until` lease allows one turn at a time. Its length is derived in `limits.py` from Gemini attempts × timeout and the tool-loop caps (570 s); never hardcode it.
   Threads idle longer than `THREAD_RETENTION_DAYS` (7) are hidden right away and removed by a daily purge task in `main.py`.
-- Frontend: the only app pages are landing, auth (`/login`, `/register`, password reset), `/onboarding`, `HomeDashboardPage` (`/home`, and `/knowledge` → `KnowledgeView`: Drive connect, folder picker, Sync now, documents; `/connect/gdrive/callback`) and `LinkedInStudioPage`, `RedditStudioPage` and `XStudioPage` (`/linkedin`, `/reddit`, `/x`),
+- Frontend: the only app pages are landing, auth (`/login`, `/register`, password reset), `/onboarding`, `DemoWorkspacePage` (`/home` opens its Overview after sign-in; `/demo` opens chat), `HomeDashboardPage` (post studio, `/studio`, and `/knowledge` → `KnowledgeView`: Drive connect, folder picker, Sync now, documents; `/connect/gdrive/callback`) and `LinkedInStudioPage`, `RedditStudioPage` and `XStudioPage` (`/linkedin`, `/reddit`, `/x`),
   via `src/api/independentAgents.js`. LinkedIn studio uses the thread endpoints; Reddit studio calls the stateless endpoint; X studio is still simulated. Tests: see §2 Tests.
 
 ### Agent graph (Step 3): single supervisor, everything else is a tool

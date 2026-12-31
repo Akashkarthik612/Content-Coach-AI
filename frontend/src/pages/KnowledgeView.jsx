@@ -13,21 +13,21 @@ import {
    poller runs. While a sync is running the page refreshes every few seconds. */
 
 const C = {
-  bg: '#F8F7F4',
-  panel: '#F2F0EC',
-  ink: '#1C1A17',
-  body: '#57534C',
-  faint: '#77726A',
-  faint3: '#9A958C',
-  border: 'rgba(28,26,23,.08)',
-  borderSoft: 'rgba(28,26,23,.06)',
-  orange: '#F0662A',
+  bg: '#FAFAFA',
+  panel: '#F2F2F4',
+  ink: '#1C1C1F',
+  body: '#3D3E45',
+  faint: '#66676F',
+  faint3: '#767780',
+  border: 'rgba(28,28,31,.08)',
+  borderSoft: 'rgba(28,28,31,.06)',
+  orange: '#29292C',
   teal: '#2C6E7F',
   green: '#2F7D5B',
   red: '#B4432A',
 }
 const FONT = {
-  serif: "'Instrument Serif', Georgia, serif",
+  serif: "'Inter Variable', Inter, system-ui, sans-serif",
   mono: "'Geist Mono', ui-monospace, monospace",
 }
 
@@ -117,9 +117,9 @@ function Card({ children, style, i = 0 }) {
   )
 }
 
-const ghostBtn = { height: 38, whiteSpace: 'nowrap', flex: 'none', padding: '0 14px', borderRadius: 10, border: '1px solid rgba(28,26,23,.12)', background: '#FFFFFF', fontSize: 13.5, fontWeight: 500, cursor: 'pointer', color: C.ink }
+const ghostBtn = { height: 38, whiteSpace: 'nowrap', flex: 'none', padding: '0 14px', borderRadius: 10, border: '1px solid rgba(28,28,31,.12)', background: '#FFFFFF', fontSize: 13.5, fontWeight: 500, cursor: 'pointer', color: C.ink }
 const primaryBtn = { height: 38, whiteSpace: 'nowrap', flex: 'none', padding: '0 16px', borderRadius: 10, border: 0, background: C.ink, color: '#FFFFFF', fontSize: 13.5, fontWeight: 500, cursor: 'pointer' }
-const rowBtn = { height: 30, padding: '0 11px', flex: 'none', borderRadius: 8, border: '1px solid rgba(28,26,23,.12)', background: '#FFFFFF', color: C.body, fontSize: 12.5, fontWeight: 500, cursor: 'pointer', whiteSpace: 'nowrap' }
+const rowBtn = { height: 30, padding: '0 11px', flex: 'none', borderRadius: 8, border: '1px solid rgba(28,28,31,.12)', background: '#FFFFFF', color: C.body, fontSize: 12.5, fontWeight: 500, cursor: 'pointer', whiteSpace: 'nowrap' }
 const linkBtn = { border: 0, background: 'transparent', padding: 0, fontSize: 12, color: C.body, textDecoration: 'underline', textUnderlineOffset: 2, cursor: 'pointer' }
 
 /** Sources + documents from the backend; polls fast while a sync runs. */
@@ -256,7 +256,7 @@ export default function KnowledgeView() {
   return (
     <div style={{ maxWidth: 1120, margin: '0 auto', padding: '40px clamp(16px, 4vw, 40px) 80px', display: 'flex', flexDirection: 'column', gap: 20 }}>
       <style>{`
-        .hn-kn-ghost:hover:not(:disabled) { border-color: rgba(28,26,23,.3) !important; }
+        .hn-kn-ghost:hover:not(:disabled) { border-color: rgba(28,28,31,.3) !important; }
         .hn-kn-primary:hover:not(:disabled) { background: ${C.orange} !important; }
         .hn-kn button:disabled { cursor: not-allowed; opacity: .5; }
         .hn-kn-row-btn:hover { border-color: ${C.ink} !important; }
@@ -271,7 +271,7 @@ export default function KnowledgeView() {
       >
         <div>
           <div style={{ fontFamily: FONT.mono, fontSize: 11, letterSpacing: '.08em', color: C.faint }}>KNOWLEDGE SOURCE</div>
-          <h1 style={{ margin: '6px 0 0', fontFamily: FONT.serif, fontWeight: 400, fontSize: 44, lineHeight: 1, letterSpacing: '-0.02em' }}>Your company brain</h1>
+          <h1 style={{ margin: '6px 0 0', fontFamily: FONT.serif, fontWeight: 600, fontSize: 30, lineHeight: 1.15, letterSpacing: '-0.02em' }}>Your company brain</h1>
           <p style={{ margin: '10px 0 0', fontSize: 14, lineHeight: 1.5, color: C.body, maxWidth: 520, textWrap: 'pretty' }}>
             Every document you connect is split into chunks, embedded and stored once. All your agents search the same store.
           </p>
@@ -321,7 +321,7 @@ export default function KnowledgeView() {
             <span style={{ fontSize: 12, color: C.faint }}>Free workspace · 100 MB</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
-            <span ref={usedRef} style={{ fontFamily: FONT.serif, fontSize: 56, lineHeight: 0.9, letterSpacing: '-0.02em' }}>0.0</span>
+            <span ref={usedRef} style={{ fontFamily: FONT.serif, fontWeight: 600, fontSize: 40, lineHeight: 0.9, letterSpacing: '-0.02em' }}>0.0</span>
             <span style={{ fontSize: 15, color: C.body }}>MB used</span>
             <span style={{ marginLeft: 'auto', fontFamily: FONT.mono, fontSize: 12, color: C.body }}>{(usedKB / QUOTA_KB * 100).toFixed(1)}% of 100 MB</span>
           </div>
@@ -337,7 +337,7 @@ export default function KnowledgeView() {
               </div>
             ))}
           </div>
-          <div style={{ paddingTop: 14, borderTop: '1px solid rgba(28,26,23,.07)', fontSize: 12, lineHeight: 1.5, color: C.faint, textWrap: 'pretty' }}>
+          <div style={{ paddingTop: 14, borderTop: '1px solid rgba(28,28,31,.07)', fontSize: 12, lineHeight: 1.5, color: C.faint, textWrap: 'pretty' }}>
             Estimated: each chunk takes about 8 KB, its 768‑dim vector (3.1 KB), up to 512 tokens of text (2 KB) and its search‑index entry (3.1 KB).
           </div>
         </Card>
@@ -402,7 +402,7 @@ export default function KnowledgeView() {
             })
           })}
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0 0', opacity: 0.6 }}>
-            <span style={{ width: 36, height: 36, borderRadius: 10, border: '1px dashed rgba(28,26,23,.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+            <span style={{ width: 36, height: 36, borderRadius: 10, border: '1px dashed rgba(28,28,31,.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
               <img src="https://cdn.simpleicons.org/notion/1C1A17" alt="" style={{ width: 16, height: 16 }} />
             </span>
             <div style={{ flex: 1, fontSize: 13 }}>Notion</div>
@@ -427,7 +427,7 @@ export default function KnowledgeView() {
             <div key={label} style={{ position: 'relative', borderRadius: 12, padding: '14px 12px', background: C.bg, border: `1px solid ${C.borderSoft}` }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <span style={{ fontFamily: FONT.mono, fontSize: 10, color: C.faint3 }}>0{k + 1}</span>
-                <span style={{ width: 6, height: 6, borderRadius: '50%', background: syncing ? C.orange : lastRun ? C.green : '#D6D1C8', marginLeft: 'auto', animation: syncing ? 'hn-kn-pulse 1.2s infinite' : 'none' }} />
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: syncing ? C.orange : lastRun ? C.green : '#D3D4DA', marginLeft: 'auto', animation: syncing ? 'hn-kn-pulse 1.2s infinite' : 'none' }} />
               </div>
               <div style={{ fontSize: 13.5, fontWeight: 500, marginTop: 10 }}>{label}</div>
               <div style={{ fontSize: 11.5, color: C.faint, marginTop: 3, lineHeight: 1.35 }}>{sub}</div>
@@ -443,13 +443,13 @@ export default function KnowledgeView() {
             {[['all', 'All'], ['gdrive', 'Google Drive'], ['upload', 'Uploads']].map(([id, label]) => {
               const on = tab === id
               return (
-                <button key={id} onClick={() => setTab(id)} style={{ height: 30, padding: '0 12px', border: 0, borderRadius: 8, fontSize: 13, fontWeight: 500, cursor: 'pointer', background: on ? '#FFFFFF' : 'transparent', color: on ? C.ink : C.faint, boxShadow: on ? '0 1px 2px rgba(28,26,23,.1)' : 'none' }}>
+                <button key={id} onClick={() => setTab(id)} style={{ height: 30, padding: '0 12px', border: 0, borderRadius: 8, fontSize: 13, fontWeight: 500, cursor: 'pointer', background: on ? '#FFFFFF' : 'transparent', color: on ? C.ink : C.faint, boxShadow: on ? '0 1px 2px rgba(28,28,31,.1)' : 'none' }}>
                   {label}
                 </button>
               )
             })}
           </div>
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search documents" style={{ height: 36, width: 220, maxWidth: '100%', padding: '0 12px', borderRadius: 10, border: '1px solid rgba(28,26,23,.12)', background: C.bg, fontSize: 13, outline: 'none' }} />
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search documents" style={{ height: 36, width: 220, maxWidth: '100%', padding: '0 12px', borderRadius: 10, border: '1px solid rgba(28,28,31,.12)', background: C.bg, fontSize: 13, outline: 'none' }} />
         </div>
         <div style={{ overflowX: 'auto' }}>
           <div style={{ minWidth: 680 }}>
@@ -457,7 +457,7 @@ export default function KnowledgeView() {
               <span>Document</span><span>Source</span><span style={{ textAlign: 'right' }}>Chunks</span><span style={{ textAlign: 'right' }}>Size</span><span>Status</span><span style={{ textAlign: 'right' }}>Updated</span><span />
             </div>
             {rows.map(d => {
-              const p = PROVIDERS[d.provider] ?? { name: '—', color: '#D6D1C8' }
+              const p = PROVIDERS[d.provider] ?? { name: '—', color: '#D3D4DA' }
               const [stLabel, stBg, stFg] = DOC_STATUS[d.sync_status] ?? DOC_STATUS.synced
               return (
                 <div key={d.id} data-testid="kn-doc" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,2.4fr) 110px 80px 80px 130px 90px 32px', gap: 12, alignItems: 'center', padding: '12px 0', borderBottom: `1px solid ${C.borderSoft}`, fontSize: 13 }}>
@@ -508,7 +508,7 @@ export default function KnowledgeView() {
 
 function SourceIcon({ p, on }) {
   return (
-    <span style={{ width: 36, height: 36, borderRadius: 10, background: C.bg, border: '1px solid rgba(28,26,23,.07)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+    <span style={{ width: 36, height: 36, borderRadius: 10, background: C.bg, border: '1px solid rgba(28,28,31,.07)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
       <img src={p.icon} alt="" style={{ width: 18, height: 18, opacity: on ? 1 : 0.55 }} />
     </span>
   )
@@ -571,7 +571,7 @@ function DocMenu({ doc, onDelete }) {
         style={{ width: 28, height: 28, border: 0, borderRadius: 8, cursor: 'pointer', fontSize: 16, lineHeight: 1, color: C.faint, background: step ? C.panel : 'transparent' }}
       >⋯</button>
       {step && (
-        <div style={{ position: 'absolute', right: 'calc(100% + 6px)', top: '50%', transform: 'translateY(-50%)', display: 'flex', alignItems: 'center', gap: 6, padding: 4, borderRadius: 10, background: '#FFFFFF', border: `1px solid ${C.border}`, boxShadow: '0 4px 14px rgba(28,26,23,.12)', zIndex: 5 }}>
+        <div style={{ position: 'absolute', right: 'calc(100% + 6px)', top: '50%', transform: 'translateY(-50%)', display: 'flex', alignItems: 'center', gap: 6, padding: 4, borderRadius: 10, background: '#FFFFFF', border: `1px solid ${C.border}`, boxShadow: '0 4px 14px rgba(28,28,31,.12)', zIndex: 5 }}>
           {step === 'menu'
             ? <button data-testid="kn-doc-delete" onClick={() => setStep('confirm')} style={{ ...pill, background: 'transparent', color: C.red }}>Delete</button>
             : <>
@@ -608,13 +608,13 @@ function ConnectModal({ modal, setModal, drives, reconnect, syncing, onSave, onD
     <motion.div
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}
       onMouseDown={e => { if (e.target === e.currentTarget) close() }}
-      style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(28,26,23,.34)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
+      style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(28,28,31,.34)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
     >
       <style>{`
         @keyframes hn-kn-spin { to { transform: rotate(360deg) } }
         .hn-kn-icon:hover { background: ${C.panel} !important; }
-        .hn-kn-card-live:hover { border-color: ${C.orange} !important; box-shadow: 0 6px 18px rgba(240,102,42,.12); }
-        .hn-kn-google:hover:not(:disabled) { border-color: ${C.ink} !important; box-shadow: 0 4px 14px rgba(28,26,23,.08); }
+        .hn-kn-card-live:hover { border-color: ${C.orange} !important; box-shadow: 0 6px 18px rgba(28,28,31,.12); }
+        .hn-kn-google:hover:not(:disabled) { border-color: ${C.ink} !important; box-shadow: 0 4px 14px rgba(28,28,31,.08); }
         .hn-kn-row:hover { background: ${C.bg} !important; }
         .hn-kn-danger:hover { background: #93361F !important; }
       `}</style>
@@ -622,7 +622,7 @@ function ConnectModal({ modal, setModal, drives, reconnect, syncing, onSave, onD
         role="dialog" aria-label={title}
         initial={{ opacity: 0, scale: 0.96, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96, y: 12 }}
         transition={{ duration: 0.3, ease }}
-        style={{ width: '100%', maxWidth: 600, maxHeight: 'calc(100vh - 32px)', display: 'flex', flexDirection: 'column', background: '#FFFFFF', borderRadius: 20, boxShadow: '0 30px 80px rgba(28,26,23,.25)', overflow: 'hidden' }}
+        style={{ width: '100%', maxWidth: 600, maxHeight: 'calc(100vh - 32px)', display: 'flex', flexDirection: 'column', background: '#FFFFFF', borderRadius: 20, boxShadow: '0 30px 80px rgba(28,28,31,.25)', overflow: 'hidden' }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '16px 16px 0 22px' }}>
           {canBack && (
@@ -676,10 +676,10 @@ function PickStep({ driveBadge, onDrive }) {
             <Tag
               key={c.id} data-testid={`kn-connector-${c.id}`} onClick={c.live ? onDrive : undefined}
               aria-disabled={c.live ? undefined : true} className={c.live ? 'hn-kn-card-live' : undefined}
-              style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: 14, borderRadius: 14, textAlign: 'left', background: '#FFFFFF', border: `1px solid ${c.live ? 'rgba(240,102,42,.4)' : C.border}`, opacity: c.live ? 1 : 0.55, cursor: c.live ? 'pointer' : 'default', transition: 'border-color .2s, box-shadow .2s' }}
+              style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: 14, borderRadius: 14, textAlign: 'left', background: '#FFFFFF', border: `1px solid ${c.live ? 'rgba(28,28,31,.4)' : C.border}`, opacity: c.live ? 1 : 0.55, cursor: c.live ? 'pointer' : 'default', transition: 'border-color .2s, box-shadow .2s' }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, width: '100%' }}>
-                <span style={{ width: 36, height: 36, borderRadius: 10, background: C.bg, border: '1px solid rgba(28,26,23,.07)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <span style={{ width: 36, height: 36, borderRadius: 10, background: C.bg, border: '1px solid rgba(28,28,31,.07)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <img src={c.icon} alt="" style={{ width: 18, height: 18 }} />
                 </span>
                 <span style={{ height: 20, display: 'flex', alignItems: 'center', padding: '0 8px', borderRadius: 999, fontSize: 11, fontWeight: 500, whiteSpace: 'nowrap', background: warn ? '#FBEAE4' : c.live ? '#E8F2EC' : C.panel, color: warn ? C.red : c.live ? C.green : C.faint }}>{badge}</span>
@@ -724,15 +724,15 @@ function AuthStep({ reconnect }) {
     <div style={{ padding: '18px 28px 28px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 18 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
         <span style={{ position: 'relative', width: 48, height: 48, borderRadius: 13, background: C.ink, display: 'block' }}>
-          <span style={{ position: 'absolute', right: 10, bottom: 10, width: 13, height: 13, borderRadius: '50%', background: C.orange, display: 'block' }} />
+          <span style={{ position: 'absolute', right: 10, bottom: 10, width: 13, height: 13, borderRadius: '50%', background: '#FFFFFF', display: 'block' }} />
         </span>
-        <span style={{ width: 44, borderTop: '2px dashed rgba(28,26,23,.2)' }} />
+        <span style={{ width: 44, borderTop: '2px dashed rgba(28,28,31,.2)' }} />
         <span style={{ width: 48, height: 48, borderRadius: 13, background: C.bg, border: `1px solid ${C.border}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <img src="https://cdn.simpleicons.org/googledrive" alt="" style={{ width: 24, height: 24 }} />
         </span>
       </div>
       <div>
-        <div style={{ fontFamily: FONT.serif, fontSize: 30, lineHeight: 1.05, letterSpacing: '-0.01em' }}>{reconnect ? 'Reconnect Google Drive' : 'Connect Google Drive'}</div>
+        <div style={{ fontFamily: FONT.serif, fontWeight: 600, fontSize: 22, lineHeight: 1.2, letterSpacing: '-0.01em' }}>{reconnect ? 'Reconnect Google Drive' : 'Connect Google Drive'}</div>
         <p style={{ margin: '8px auto 0', maxWidth: 380, fontSize: 13.5, lineHeight: 1.5, color: C.body, textWrap: 'pretty' }}>
           {reconnect
             ? 'Google access expired. Sign in again to resume syncing. Your documents stay as they are.'
@@ -741,13 +741,13 @@ function AuthStep({ reconnect }) {
       </div>
       <div style={{ width: '100%', maxWidth: 380, display: 'flex', flexDirection: 'column', gap: 10, textAlign: 'left', padding: '14px 16px', borderRadius: 14, background: C.bg }}>
         {['Read-only: nothing in your Drive is changed', 'Only the folders and files you pick are read', 'Google Docs, PDFs, Markdown and text files', 'Changes sync automatically every 5 minutes'].map(t => (
-          <div key={t} style={{ display: 'flex', gap: 10, fontSize: 13, color: '#3D3933' }}><Check />{t}</div>
+          <div key={t} style={{ display: 'flex', gap: 10, fontSize: 13, color: '#3D3E45' }}><Check />{t}</div>
         ))}
       </div>
       {state.error && <div role="alert" style={{ maxWidth: 380, fontSize: 13, color: C.red }}>{state.error}</div>}
       <button
         data-testid="kn-google" onClick={go} className="hn-kn-google"
-        style={{ height: 44, width: '100%', maxWidth: 380, borderRadius: 12, border: '1px solid rgba(28,26,23,.14)', background: '#FFFFFF', fontSize: 14, fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, transition: 'border-color .2s, box-shadow .2s' }}
+        style={{ height: 44, width: '100%', maxWidth: 380, borderRadius: 12, border: '1px solid rgba(28,28,31,.14)', background: '#FFFFFF', fontSize: 14, fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, transition: 'border-color .2s, box-shadow .2s' }}
       >
         <img src="https://cdn.simpleicons.org/google" alt="" style={{ width: 17, height: 17 }} />Continue with Google
       </button>
@@ -771,7 +771,7 @@ function DisconnectStep({ source, docs, onCancel, onConfirm }) {
           <div style={{ fontSize: 12.5, color: C.faint, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{source.display_name}</div>
         </div>
       </div>
-      <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.55, color: '#3D3933', textWrap: 'pretty' }}>
+      <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.55, color: '#3D3E45', textWrap: 'pretty' }}>
         Syncing stops and its {n} {n === 1 ? 'document' : 'documents'} ({sizeOf(kb)}) are removed from Honne IQ. Nothing in your Drive is changed. You can connect again any time.
       </p>
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
@@ -854,7 +854,7 @@ function FilesStep({ source, syncing, onClose, onSave, onOtherAccount }) {
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <input
             value={fq} onChange={e => setFq(e.target.value)} placeholder={`Filter ${path.at(-1).name}`}
-            style={{ flex: 1, minWidth: 0, height: 38, padding: '0 12px', borderRadius: 10, border: '1px solid rgba(28,26,23,.12)', background: C.bg, fontSize: 13, outline: 'none' }}
+            style={{ flex: 1, minWidth: 0, height: 38, padding: '0 12px', borderRadius: 10, border: '1px solid rgba(28,28,31,.12)', background: C.bg, fontSize: 13, outline: 'none' }}
           />
           <button onClick={toggleAll} disabled={!visible.length} className="hn-kn-ghost" style={{ ...ghostBtn, fontSize: 13, padding: '0 12px', opacity: visible.length ? 1 : 0.5 }}>
             {allOn ? 'Clear' : 'Select all'}
@@ -868,7 +868,7 @@ function FilesStep({ source, syncing, onClose, onSave, onOtherAccount }) {
                 {k > 0 && '›'}
                 <button
                   onClick={() => { setFq(''); setPath(path.slice(0, k + 1)) }} disabled={here}
-                  style={{ height: 28, padding: '0 11px', borderRadius: 999, fontSize: 12.5, cursor: here ? 'default' : 'pointer', border: `1px solid ${here ? C.ink : 'rgba(28,26,23,.12)'}`, background: here ? C.ink : '#FFFFFF', color: here ? '#FFFFFF' : C.body }}
+                  style={{ height: 28, padding: '0 11px', borderRadius: 999, fontSize: 12.5, cursor: here ? 'default' : 'pointer', border: `1px solid ${here ? C.ink : 'rgba(28,28,31,.12)'}`, background: here ? C.ink : '#FFFFFF', color: here ? '#FFFFFF' : C.body }}
                 >
                   {p.name}
                 </button>
@@ -895,7 +895,7 @@ function FilesStep({ source, syncing, onClose, onSave, onOtherAccount }) {
             >
               <button
                 role="checkbox" aria-checked={on} aria-label={`Sync ${item.name}`}
-                style={{ width: 18, height: 18, flex: 'none', padding: 0, borderRadius: 5, cursor: 'pointer', border: `1.5px solid ${on ? C.ink : 'rgba(28,26,23,.22)'}`, background: on ? C.ink : '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background .15s' }}
+                style={{ width: 18, height: 18, flex: 'none', padding: 0, borderRadius: 5, cursor: 'pointer', border: `1.5px solid ${on ? C.ink : 'rgba(28,28,31,.22)'}`, background: on ? C.ink : '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background .15s' }}
               >
                 {on && <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="m2.5 6.3 2.3 2.3 4.7-5" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>}
               </button>
@@ -916,7 +916,7 @@ function FilesStep({ source, syncing, onClose, onSave, onOtherAccount }) {
         })}
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '14px 22px', borderTop: `1px solid ${C.border}`, background: '#FBFAF8' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '14px 22px', borderTop: `1px solid ${C.border}`, background: '#FAFAFA' }}>
         <span style={{ flex: 1, minWidth: 200, fontSize: 12.5, lineHeight: 1.4, color: C.body }}>{foot}</span>
         <button onClick={onClose} className="hn-kn-ghost" style={ghostBtn}>Cancel</button>
         <button data-testid="kn-picker-save" onClick={save} disabled={!canSave} className="hn-kn-primary" style={{ ...primaryBtn, opacity: canSave ? 1 : 0.35, cursor: canSave ? 'pointer' : 'not-allowed' }}>

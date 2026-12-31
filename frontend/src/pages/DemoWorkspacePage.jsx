@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, BookOpen, Bot, Building2, ChevronDown, Inbox, MessageSquare, Plus, SquarePen, Users, Workflow } from 'lucide-react'
+import { BookOpen, Bot, Building2, ChevronDown, Inbox, LayoutDashboard, MessageSquare, PenLine, Plus, SquarePen, Users, Workflow } from 'lucide-react'
 import { addWorkspaceMember, archiveWorkspaceAgent, createWorkspace, getWorkspace, getWorkspaceKnowledge, listConversations, listTeams, listWorkspaceAgents, listWorkflows, listWorkspaces, workspaceError } from '../api/workspaces'
 import { AgentAvatar, PersonAvatar } from './demo/avatars'
 import AgentBuilder from './demo/AgentBuilder'
+import Overview from './demo/Overview'
 import KnowledgePanel from './demo/KnowledgePanel'
 import SharedConversation from './demo/SharedConversation'
 import WorkflowPanel from './demo/WorkflowPanel'
@@ -83,6 +84,7 @@ function WorkspaceContent({ workspaceId, workspaces, selectWorkspace, onCreate, 
   const myName = me?.username || me?.email || 'You'
   const inChat = tab === 'chat' && !!conversationId
   const views = [
+    { key: 'overview', label: 'Overview', Icon: LayoutDashboard, current: tab === 'overview' },
     { key: 'review', label: 'To review', Icon: Inbox, count: waiting },
     { key: 'agents', label: 'Agents', Icon: Bot, group: 'Build & manage' },
     { key: 'workflows', label: 'Workflows', Icon: Workflow, current: tab === 'workflow' },
@@ -91,7 +93,7 @@ function WorkspaceContent({ workspaceId, workspaces, selectWorkspace, onCreate, 
   ]
   const viewButtons = views.map(({ key, label, Icon, count, current, group }) => [
     group && !inChat && <h2 key={group}>{group}</h2>,
-    <button key={key} type="button" title={inChat ? label : undefined} aria-label={count ? `${label}, ${count} waiting` : label} aria-current={current ? 'page' : undefined} onClick={() => setSection(key)}><Icon size={18} />{!inChat && <span>{label}</span>}{count > 0 && <small>{count}</small>}</button>,
+    <button key={key} type="button" title={inChat ? label : undefined} aria-label={count ? `${label}, ${count} waiting` : label} aria-current={current ? 'page' : undefined} onClick={() => key === 'overview' ? navigate('overview', '') : setSection(key)}><Icon size={18} />{!inChat && <span>{label}</span>}{count > 0 && <small>{count}</small>}</button>,
   ])
   const newChat = () => navigate('chat', '', { mode })
   const chatList = <>
@@ -107,7 +109,7 @@ function WorkspaceContent({ workspaceId, workspaces, selectWorkspace, onCreate, 
   return <div className={inChat ? 'demo-layout honne-in-chat' : 'demo-layout'}>
     {inChat ? <>
       <nav className="honne-rail" aria-label="Workspace navigation">
-        <Link className="demo-brand" to="/home" aria-label="Honne home">h</Link>
+        <Link className="demo-brand" to={`?workspace=${encodeURIComponent(workspaceId)}&view=overview`} aria-label="Honne home">h</Link>
         <span className="demo-company-mark" title={workspace.name}>{workspace.name[0].toUpperCase()}</span>
         <button type="button" title="New chat" aria-label="New chat" onClick={newChat}><SquarePen size={18} /></button>
         {viewButtons}
@@ -117,15 +119,17 @@ function WorkspaceContent({ workspaceId, workspaces, selectWorkspace, onCreate, 
         {usableAgents.length > 0 && <><h3>Agents</h3><ul className="honne-agent-list">{usableAgents.map(agent => <li key={agent.id}><button type="button" title={agent.description} onClick={() => navigate('chat', '', { mode: 'personal', agent: agent.handle })}><AgentAvatar handle={agent.handle} /><span>{agent.name}<small>@{agent.handle}</small></span></button></li>)}</ul></>}
       </aside>
     </> : <aside className="demo-sidebar" aria-label="Workspace navigation">
-      <Link className="demo-brand" to="/home" aria-label="Honne home">honne<span>AI</span></Link>
+      <Link className="demo-brand" to={`?workspace=${encodeURIComponent(workspaceId)}&view=overview`} aria-label="Honne home">honne<span>AI</span></Link>
       <div className="demo-workspace-picker"><span className="demo-company-mark">{workspace.name[0].toUpperCase()}</span><label className="demo-sr-only" htmlFor="workspace-picker">Selected workspace</label><select id="workspace-picker" value={workspaceId} onChange={e => selectWorkspace(e.target.value)}>{workspaces.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select><ChevronDown size={14} /></div>
       <button className="demo-new-button" type="button" onClick={newChat}><SquarePen size={18} />New chat</button>
       {chatList}
       <nav className="demo-side-nav" aria-label="Workspace views">{viewButtons}</nav>
-      <div className="demo-sidebar-footer"><button type="button" onClick={onCreate}><Plus size={16} />Add workspace</button>{!IS_DEMO_COMPANY && <Link to="/home"><ArrowLeft size={16} />Back to studio</Link>}
+      <div className="demo-sidebar-footer"><button type="button" onClick={onCreate}><Plus size={16} />Add workspace</button>{!IS_DEMO_COMPANY && <Link to="/studio"><PenLine size={16} />Post studio</Link>}
         <button type="button" className="demo-account" aria-label="People & workspace" onClick={() => setSection('people')}><PersonAvatar id={workspace.user_id} name={myName} size={32} /><span>{myName}<small>{admin ? 'Workspace admin' : 'Workspace member'}</small></span></button></div>
     </aside>}
-    <main className="demo-main"><ErrorMessage>{error}</ErrorMessage>{tab === 'chat' ? <>
+    <main className="demo-main"><ErrorMessage>{error}</ErrorMessage>{tab === 'overview' ? <Overview data={data} name={myName.split(/[@ ]/)[0]} admin={admin} onOpen={setSection} onNewChat={newChat}
+      onChat={item => navigate('chat', item.id, { mode: item.scope === 'cross_team' ? 'cross_team' : 'personal' })} onWorkflow={id => navigate('workflow', id)}
+      onAgent={agent => navigate('chat', '', { mode: 'personal', agent: agent.handle })} /> : tab === 'chat' ? <>
       <SharedConversation key={conversationId || `${mode}:${teamId}:${initialAgent}`} workspaceId={workspaceId} userId={workspace.user_id} title={currentChat?.title} mode={mode} autoPreview={autoPreview} members={workspace.members} teams={teams} initialTeam={teamId} initialAgent={initialAgent} agents={chatAgents} conversationId={conversationId} onSelect={(id, openResult) => navigate('chat', id, { mode, preview: openResult ? '1' : '' })} onRefresh={refresh} />
     </> : <WorkflowPanel key={runId || 'new-run'} workspaceId={workspaceId} workspaceName={workspace.name} agents={usableAgents.filter(agent => !agent.team_id)} members={workspace.members} runId={runId} onSelect={id => navigate('workflow', id)} onRefresh={refresh} />}</main>
     {section === 'review' && <Dialog title="To review" onClose={() => setSection('')}><div className="demo-panel-body">
@@ -147,7 +151,9 @@ function WorkspaceContent({ workspaceId, workspaces, selectWorkspace, onCreate, 
   </div>
 }
 
-export default function DemoWorkspacePage() {
+const LAST_WORKSPACE = 'honne_last_workspace'
+
+export default function DemoWorkspacePage({ landing = 'chat' }) {
   const [params, setParams] = useSearchParams()
   const [workspaces, setWorkspaces] = useState([])
   const [loaded, setLoaded] = useState(false)
@@ -165,9 +171,13 @@ export default function DemoWorkspacePage() {
     return () => { clearTimeout(timer); window.removeEventListener('focus', refreshList) }
   }, [refreshList])
   useEffect(() => {
-    if (loaded && !workspaceId && workspaces.length) setParams({ workspace: workspaces[0].id, view: 'chat' }, { replace: true })
-  }, [loaded, workspaceId, workspaces, setParams])
-  function selectWorkspace(id) { setParams({ workspace: id, view: 'chat' }) }
+    if (loaded && !workspaceId && workspaces.length) {
+      const last = workspaces.find(item => item.id === localStorage.getItem(LAST_WORKSPACE))
+      setParams({ workspace: (last || workspaces[0]).id, view: landing }, { replace: true })
+    }
+  }, [loaded, workspaceId, workspaces, setParams, landing])
+  useEffect(() => { if (workspaceId) localStorage.setItem(LAST_WORKSPACE, workspaceId) }, [workspaceId])
+  function selectWorkspace(id) { setParams({ workspace: id, view: landing }) }
   function navigate(view, id, options = {}) {
     const mode = options.mode || params.get('mode')
     const team = mode === 'cross_team' ? params.get('team') : ''
@@ -180,8 +190,8 @@ export default function DemoWorkspacePage() {
   }
   function created(workspace) { setWorkspaces(previous => [...previous, workspace]); selectWorkspace(workspace.id) }
   return <div className="demo-root"><ErrorMessage>{error}</ErrorMessage>{!loaded && <div className="demo-loading" role="status">Loading workspaces…</div>}
-    {loaded && !workspaceId && !workspaces.length && <main className="demo-welcome"><Building2 size={32} /><h1>Your team's workspace</h1><p>Bring knowledge, people and agents together. Start with a shared workspace.</p><button type="button" className="demo-primary" onClick={() => setCreating(true)}><Plus size={16} />Create your first workspace</button></main>}
-    {workspaceId && <WorkspaceContent key={workspaceId} workspaceId={workspaceId} workspaces={workspaces} selectWorkspace={selectWorkspace} onCreate={() => setCreating(true)} tab={params.get('view') === 'workflow' ? 'workflow' : 'chat'} mode={params.get('mode') === 'cross_team' ? 'cross_team' : 'personal'} teamId={params.get('team') || ''} initialAgent={params.get('agent') || ''} autoPreview={params.get('preview') === '1'} filterTeam={filterTeam} conversationId={params.get('conversation')} runId={params.get('run')} navigate={navigate} />}
+    {loaded && !workspaceId && !workspaces.length && <main className="demo-welcome"><Building2 size={32} /><h1>Your team's workspace</h1><p>Bring knowledge, people and agents together. Start with a shared workspace.</p><button type="button" className="demo-primary" onClick={() => setCreating(true)}><Plus size={16} />Create your first workspace</button>{!IS_DEMO_COMPANY && <Link to="/studio">Write a post instead</Link>}</main>}
+    {workspaceId && <WorkspaceContent key={workspaceId} workspaceId={workspaceId} workspaces={workspaces} selectWorkspace={selectWorkspace} onCreate={() => setCreating(true)} tab={['workflow', 'overview'].includes(params.get('view')) ? params.get('view') : 'chat'} mode={params.get('mode') === 'cross_team' ? 'cross_team' : 'personal'} teamId={params.get('team') || ''} initialAgent={params.get('agent') || ''} autoPreview={params.get('preview') === '1'} filterTeam={filterTeam} conversationId={params.get('conversation')} runId={params.get('run')} navigate={navigate} />}
     {creating && <WorkspaceForm onClose={() => setCreating(false)} onCreated={created} />}
   </div>
 }

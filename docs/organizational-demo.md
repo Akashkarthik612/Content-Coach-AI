@@ -1,6 +1,6 @@
 # Organizational multiplayer demo
 
-The implementation adds company workspaces to the existing Honne AI FastAPI/React application. The authenticated route is `/demo`; the Home sidebar's Agents item opens it. Existing personal knowledge, personal custom-agent endpoints and LinkedIn/Reddit/X studio routes remain separate.
+The implementation adds company workspaces to the existing Honne AI FastAPI/React application. The authenticated route is `/home` (Overview, shown after sign-in) or `/demo` (chat); the post studio's Team workspace item opens it. Existing personal knowledge, personal custom-agent endpoints and LinkedIn/Reddit/X studio routes remain separate.
 
 ## Implemented behavior
 
@@ -123,7 +123,7 @@ Database URL adapters now normalize SQLAlchemy/Alembic to psycopg3 and the check
 Open `http://localhost:5173/demo` after signing in. To exercise the intended implementation sequence:
 
 1. Create **NovaTech** and add another registered employee by email.
-2. Open **Connect Drive & manage files**, finish the existing Google OAuth flow, select company files/folders and synchronize them. Return via Home → Agents or `/demo`.
+2. Open **Connect Drive & manage files**, finish the existing Google OAuth flow, select company files/folders and synchronize them. Return via Team workspace or `/home`.
 3. Choose **Share** under Company knowledge. Select company documents explicitly, or explicitly share the complete selected source. Personal documents outside the grant are unavailable to company agents.
 4. Create the Product, Marketing and Customer Support agents using the configurable templates. Select their shared sources/documents and tools. Use **Try agent**, then save.
 5. Create a shared conversation and invoke `@product`, `@marketing` and `@support`. The second employee can select the same company and conversation, or open its `/demo?workspace=…&view=chat&conversation=…` URL after signing in.

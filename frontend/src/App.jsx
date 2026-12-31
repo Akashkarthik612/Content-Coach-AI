@@ -55,7 +55,8 @@ export default function App() {
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/onboarding" element={<RequireAuth><OnboardingPage /></RequireAuth>} />
-      <Route path="/home"      element={<RequireAuth><HomeDashboardPage /></RequireAuth>} />
+      <Route path="/home"      element={<RequireAuth><DemoWorkspacePage landing="overview" /></RequireAuth>} />
+      <Route path="/studio"    element={<RequireAuth><HomeDashboardPage /></RequireAuth>} />
       <Route path="/knowledge" element={<RequireAuth><HomeDashboardPage initialNav="knowledge" /></RequireAuth>} />
       <Route path="/demo" element={<RequireAuth><DemoWorkspacePage /></RequireAuth>} />
       <Route path="/linkedin"   element={<RequireAuth><LinkedInStudioPage /></RequireAuth>} />
