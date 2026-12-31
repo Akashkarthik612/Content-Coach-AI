@@ -40,8 +40,8 @@ export default function DemoGuide({ children }) {
 
   function move(next) { saveDemoStep(next); setIndex(next) }
   function start() {
-    const query = new URLSearchParams({ workspace: guide.workspace_id, view: 'chat', mode: step.shared ? 'cross_team' : 'personal' })
-    if (step.shared) query.set('conversation', guide.conversation_id)
+    const query = new URLSearchParams({ workspace: guide.workspace_id, view: step.view, mode: step.shared ? 'cross_team' : 'personal' })
+    if (step.shared && step.view === 'chat') query.set('conversation', guide.conversation_id)
     viewAs(person(step.person_id))
     if (step.prompt) saveDemoDraft({ text: step.prompt, format: step.output })
     window.location.assign(`/demo?${query}`)
@@ -55,7 +55,7 @@ export default function DemoGuide({ children }) {
         <p aria-live="polite"><strong>{index + 1} of {steps.length}: {step.title}</strong><span>{step.look_for}</span></p>
         <button type="button" aria-label="Next step" disabled={index === steps.length - 1} onClick={() => move(index + 1)}><ChevronRight size={16} /></button>
       </div>
-      <button type="button" className="honne-guide-start" onClick={start}>{step.prompt ? 'Fill in this message' : 'Open the chat'}</button>
+      <button type="button" className="honne-guide-start" onClick={start}>{step.prompt ? 'Fill in this message' : step.view === 'overview' ? 'Open the overview' : 'Open the chat'}</button>
     </section>
     {children}
   </div>

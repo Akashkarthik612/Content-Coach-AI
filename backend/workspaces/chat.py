@@ -10,9 +10,10 @@ from sqlalchemy import select
 from backend.agents.models import AgentConfiguration
 from backend.ai.tools.sources import source_key
 from backend.workspaces.audiences import chat_access
+from backend.workspaces.delegation import ASK_AGENTS
 from backend.workspaces.models import ChatMessage, Conversation, MessageReview
 from backend.workspaces.runtime import (
-    AGENT_TIMEOUT_S,
+    LEAD_TIMEOUT_S,
     attributed_history,
     database,
     error_code,
@@ -29,7 +30,7 @@ OUTPUT_INSTRUCTIONS = {
     "draft": "Write the requested draft in Markdown, ready for a person to review.",
     "report": "Write the requested report in Markdown. Cite actual sources and flag unavailable data.",
     "chart": 'Provide a short explanation and one fenced json block with {"title":"…","unit":"…","rows":[{"label":"…","value":0}]}. Use at most 12 distinct labels and only verified, nonnegative numbers on a common scale. Use the retrieval tools for source data; if data is unavailable omit the block and explain why.',
-    "diagram": 'Provide a short explanation and one fenced json block with {"title":"…","steps":["Step one","Step two"]}. Use 2–10 short labels in order. If the process cannot be determined, omit the block and explain why.',
+    "diagram": 'Provide a short explanation and one fenced json block with {"title":"…","nodes":[{"id":"a","label":"…"}],"edges":[{"from":"a","to":"b","label":"…"}]}. Use 2–12 nodes with labels under 60 characters. Give a node "kind":"decision" for a question, "problem" for a failure or "result" for an outcome. Label the edges that leave a decision. Draw only what the sources say. If the process cannot be determined, omit the block and explain why.',
 }
 
 
@@ -44,7 +45,7 @@ def conversation(db, workspace_id, conversation_id, user_id, lock=False):
 
 
 def expire_messages(db, conversation_id):
-    cutoff = datetime.now(UTC) - timedelta(seconds=AGENT_TIMEOUT_S + 120)
+    cutoff = datetime.now(UTC) - timedelta(seconds=LEAD_TIMEOUT_S + 120)
     rows = db.scalars(
         select(ChatMessage)
         .where(
@@ -219,6 +220,7 @@ def _job_context(db, message_id, attempt_id):
         answer.agent_version_id,
         answer.output_kind,
         history,
+        chat.scope,
     )
 
 
@@ -246,7 +248,7 @@ async def run_turn(knowledge, message_id, attempt_id):
         context = await database(_job_context, message_id, attempt_id)
         if context is None:
             return
-        workspace_id, user_id, agent_id, version_id, output_kind, history = context
+        workspace_id, user_id, agent_id, version_id, output_kind, history, scope = context
 
         async def event(name, data):
             await database(_event, message_id, attempt_id, name, data)
@@ -266,6 +268,9 @@ async def run_turn(knowledge, message_id, attempt_id):
         from backend.workspaces.runtime import configuration_context
 
         _, _, enabled, _, _ = await database(configuration_context, workspace_id, user_id, version_id)
+        if ASK_AGENTS in enabled:
+            # A lead's own earlier answer may rest on a colleague's web research.
+            enabled = (*enabled, "web_search")
         build_context.source_refs = context_sources
         result = await execute_agent(
             knowledge,
@@ -277,6 +282,9 @@ async def run_turn(knowledge, message_id, attempt_id):
             context_builder=build_context,
             execution_id=f"chat:{message_id}",
             message_id=message_id,
+            delegate=True,
+            # Everyone in the workspace reads a legacy chat, so team agents stay out of it.
+            team_agents=scope != "legacy",
         )
         # Preserve provenance through context-only replies, so a later specialist cannot
         # receive source-derived content that has lost its original document permissions.

@@ -6,6 +6,8 @@ from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
 
+from langchain_core.tools import BaseTool
+
 from backend.knowledge.permissions import WorkspaceKnowledgeScope
 
 
@@ -25,6 +27,8 @@ class ToolContext:
     revision: int = 0
     workflow_role: str | None = None
     preview: bool = False
+    # Tools the caller built for this turn, already restricted to what the user may do.
+    extra_tools: tuple[BaseTool, ...] = field(default=(), compare=False, repr=False)
     # Request-local evidence, populated by server tools, never by model arguments.
     sources: dict[str, dict] = field(default_factory=dict, compare=False, repr=False)
     artifacts: list[dict] = field(default_factory=list, compare=False, repr=False)

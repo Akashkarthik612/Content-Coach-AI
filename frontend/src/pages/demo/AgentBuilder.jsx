@@ -4,6 +4,7 @@ import { Dialog, ErrorMessage, Sources, TextContent } from './shared'
 import { RotateCcw } from 'lucide-react'
 import { AgentAvatar } from './avatars'
 import ToolSettings from './ToolSettings'
+import Colleagues from './Colleagues'
 import { agentDraftKey, readAgentDraft } from './agentDraft'
 
 const TOOLS = ['search_knowledge', 'find_documents', 'list_documents', 'read_document']
@@ -85,7 +86,7 @@ export default function AgentBuilder({ workspaceId, agent, template, knowledge, 
           {asked && <header><AgentAvatar handle={buildConfiguration().handle} size={26} /><strong>{form.name || 'New agent'}</strong></header>}
           {busy === 'preview' && <p role="status">Agent is answering…</p>}
           <ErrorMessage>{testError}</ErrorMessage>
-          {asked && preview && <><TextContent content={preview.content} />{preview.note && <TextContent content={preview.note} />}<Sources sources={preview.sources} />
+          {asked && preview && <><Colleagues steps={preview.colleagues} /><TextContent content={preview.content} />{preview.note && <TextContent content={preview.note} />}<Sources sources={preview.sources} />
             {preview.steps.length > 0 && <p className="demo-small demo-muted">Tools: {preview.steps.map(step => step.tool_name.replaceAll('_', ' ')).join(', ')}</p>}</>}
         </div>
         <label>Test message<textarea rows={2} maxLength={8000} value={message} onChange={e => setMessage(e.target.value)} placeholder={form.name ? `Ask ${form.name} something` : 'Ask this agent something'} /></label>

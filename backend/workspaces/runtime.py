@@ -19,10 +19,12 @@ from backend.ai.tools.sources import source_key, sources_allowed
 from backend.core.database import SessionLocal
 from backend.knowledge.models import KnowledgeDocument, KnowledgeSource
 from backend.knowledge.permissions import WorkspaceKnowledgeScope, document_access
+from backend.workspaces.delegation import ASK_AGENTS, COLLEAGUE_TIMEOUT_S, build_ask_agents, colleagues
 from backend.workspaces.models import AgentVersion
 from backend.workspaces.service import fail, member, require_agent_access
 
 AGENT_TIMEOUT_S = TURN_WORST_S + MAX_TOOL_CALLS * (60 - TOOL_TIMEOUT_S) + 15
+LEAD_TIMEOUT_S = AGENT_TIMEOUT_S + COLLEAGUE_TIMEOUT_S + 10
 JOB_STALE_SECONDS = 3 * (AGENT_TIMEOUT_S + 30) + 120
 
 PLATFORM_RULES = """You work in a shared company workspace. These platform rules take precedence.
@@ -86,6 +88,27 @@ def configuration_context(db, workspace_id, employee_id, version_id):
     return record, scope, tuple(config["enabled_tools"]), allowed, version.version
 
 
+async def ignore_event(name, data):
+    """The lead's own events already say what each colleague was asked and answered."""
+
+
+def colleague_runner(knowledge, workspace_id, employee_id):
+    async def run(version_id, task):
+        return await execute_agent(
+            knowledge, workspace_id, employee_id, version_id, [HumanMessage(task)], ignore_event, read_only=True
+        )
+
+    return run
+
+
+def lead_context(db, workspace_id, employee_id, lead_id, team_agents):
+    team = colleagues(db, workspace_id, employee_id, lead_id, team_agents)
+    readable = set()
+    for colleague in team:
+        readable |= configuration_context(db, workspace_id, employee_id, colleague.version_id)[3]
+    return team, readable
+
+
 async def execute_agent(
     knowledge,
     workspace_id,
@@ -100,10 +123,22 @@ async def execute_agent(
     run_id=None,
     revision=0,
     workflow_role=None,
+    delegate=False,
+    team_agents=True,
+    read_only=False,
 ):
     config, scope, tools, allowed, version = await database(
         configuration_context, workspace_id, employee_id, version_id
     )
+    if read_only:
+        tools = tuple(t for t in tools if t not in ("create_google_doc", ASK_AGENTS))
+    team = []
+    if ASK_AGENTS in tools and delegate:
+        team, readable = await database(lead_context, workspace_id, employee_id, config.id, team_agents)
+        # A lead may read back answers it built from colleagues the same employee can ask.
+        allowed = allowed | readable
+    if not team:
+        tools = tuple(t for t in tools if t != ASK_AGENTS)
     meta = {"agent_id": str(config.id), "agent_version": version, "handle": config.handle}
     usage = {}
     start = time.monotonic()
@@ -121,6 +156,8 @@ async def execute_agent(
             usage["reasoning_tokens"] = usage.get("reasoning_tokens", 0) + details["reasoning"]
         await on_event("model_usage", {**meta, "usage": dict(usage)})
 
+    run_colleague = colleague_runner(knowledge, workspace_id, employee_id)
+    extra = (build_ask_agents(team, run_colleague, on_event, usage),) if team else ()
     await on_event("agent_started", meta)
     try:
         if context_builder:
@@ -142,12 +179,13 @@ async def execute_agent(
             revision=revision,
             workflow_role=workflow_role,
             sources=dict(inherited),
+            extra_tools=extra,
         )
         # Do not export prompts, raw tool results or model replies through automatic tracing.
         with tracing_context(enabled=False):
             result = await asyncio.wait_for(
                 CustomAgentRunner.run(config, messages, knowledge, ctx, schema, PLATFORM_RULES),
-                AGENT_TIMEOUT_S,
+                LEAD_TIMEOUT_S if team else AGENT_TIMEOUT_S,
             )
         output = result.output.model_dump(mode="json")
         output["sources"] = sources_json(result.sources)

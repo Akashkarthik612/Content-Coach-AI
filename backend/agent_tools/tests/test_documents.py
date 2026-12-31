@@ -249,7 +249,7 @@ async def test_catalog_and_oauth_state_are_membership_bound_and_single_use(db, s
         response = await client.get(f"/api/workspaces/{workspace.id}/tools")
         assert response.status_code == 200
         catalog = response.json()
-        assert len(catalog["tools"]) == 6
+        assert len(catalog["tools"]) == 7
         assert "fake-key" not in response.text
         assert catalog["google_docs"]["connected"] is False
         response = await client.get(f"/api/workspaces/{uuid4()}/tools")

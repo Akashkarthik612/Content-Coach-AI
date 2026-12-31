@@ -28,6 +28,7 @@ class Person:
     name: str
     team: str
     role: str = "member"
+    also_in: tuple[str, ...] = ()  # other teams, for people who work across them
 
     @property
     def id(self) -> UUID:
@@ -42,6 +43,7 @@ class Agent:
     description: str
     instructions: str
     documents: tuple[str, ...]  # folders ("02_support") or single files, relative to DOCUMENTS
+    asks_others: bool = False
 
 
 @dataclass(frozen=True)
@@ -52,6 +54,7 @@ class Step:
     prompt: str = ""  # empty: nothing to type, just open the chat
     output: str = "answer"
     shared: bool = True  # False: a new personal chat
+    view: str = "chat"  # or "overview"
 
 
 PEOPLE = (
@@ -60,6 +63,9 @@ PEOPLE = (
     Person("ines", "Ines Moreau", "Marketing"),
     Person("jonas", "Jonas Weber", "Sales"),
     Person("karim", "Karim Benali", "Data"),
+    Person(
+        "claire", "Claire Lambert", "Leadership", also_in=("Customer Support", "Engineering", "Sales", "Data")
+    ),
 )
 
 # An agent only sees an earlier answer if it may read every document behind it.
@@ -137,6 +143,18 @@ AGENTS = (
             "02_support/support_tickets_week50.md",
         ),
     ),
+    # Reads almost nothing itself. It can only ask agents the person using it may use.
+    Agent(
+        "chief",
+        "Chief of Staff",
+        "Leadership",
+        "Splits a request across the specialists and writes one brief.",
+        "Prepare short briefs for leadership. Ask the specialists for the parts they own, then combine their "
+        "findings: what we know, what is still open and what to say. Name the agent behind each finding, and "
+        "point out anything they disagree on.",
+        ("00_company",),
+        asks_others=True,
+    ),
 )
 
 STEPS = (
@@ -163,6 +181,28 @@ STEPS = (
         "Marie approves the draft",
         "marie",
         "Approve it, or reject it with feedback and watch the agent revise. The decision is recorded.",
+    ),
+    Step(
+        "Lucas asks for a drawing",
+        "lucas",
+        "engHelp draws the flow from the release notes and the runbook. You can download it.",
+        "@enghelp Draw what happens since v4.2 when a request arrives with an app_id from another workspace, "
+        "including the workaround.",
+        output="diagram",
+    ),
+    Step(
+        "Claire gets one brief from three agents",
+        "claire",
+        "Chief of Staff asks the specialists at the same time. Open each name to see what it added.",
+        "@chief Prepare me for Friday's renewal call with Halden: where the incident stands, what we still owe "
+        "them, and what the contract is worth.",
+        shared=False,
+    ),
+    Step(
+        "Marie sees her day on one screen",
+        "marie",
+        "What agents finished, what it cost and what is waiting for a decision.",
+        view="overview",
     ),
     Step(
         "Ines asks for sales data",

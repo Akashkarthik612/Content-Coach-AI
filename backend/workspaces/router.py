@@ -23,6 +23,8 @@ from backend.knowledge.models import KnowledgeDocument, KnowledgeSource
 from backend.knowledge.permissions import WorkspaceKnowledgeScope
 from backend.knowledge.sync import run_sync_in_background
 from backend.workspaces import audiences, chat, service, workflow
+from backend.workspaces.activity import router as activity_router
+from backend.workspaces.delegation import ASK_AGENTS, build_ask_agents, colleagues
 from backend.workspaces.evaluation import router as evaluation_router
 from backend.workspaces.models import (
     AgentVersion,
@@ -38,7 +40,13 @@ from backend.workspaces.models import (
     WorkspaceMember,
     WorkspaceSource,
 )
-from backend.workspaces.runtime import AGENT_TIMEOUT_S, PLATFORM_RULES, error_code
+from backend.workspaces.runtime import (
+    AGENT_TIMEOUT_S,
+    LEAD_TIMEOUT_S,
+    PLATFORM_RULES,
+    colleague_runner,
+    error_code,
+)
 from backend.workspaces.schemas import (
     AgentEdit,
     AgentIn,
@@ -56,6 +64,7 @@ from backend.workspaces.schemas import (
 
 router = APIRouter(prefix="/api/workspaces", tags=["workspaces"])
 router.include_router(evaluation_router)
+router.include_router(activity_router)
 
 
 def commit(db):
@@ -384,12 +393,27 @@ async def preview_agent(
         updated_at=current,
         responsibility=cfg.responsibility,
     )
+    steps, usage, extra = [], {}, ()
+    enabled = tuple(cfg.enabled_tools)
+    if ASK_AGENTS in enabled:
+        team = [c for c in colleagues(db, workspace_id, user_id, config.id) if c.handle != cfg.handle]
+        db.rollback()
+
+        async def colleague_event(name, data):
+            steps.append({"event": name, **data})
+
+        if team:
+            run = colleague_runner(knowledge(request), workspace_id, user_id)
+            extra = (build_ask_agents(team, run, colleague_event, usage),)
+        else:
+            enabled = tuple(t for t in enabled if t != ASK_AGENTS)
     ctx = ToolContext(
         user_id=user_id,
         agent="custom",
         correlation_id=str(config.id),
+        extra_tools=extra,
         knowledge_scope=WorkspaceKnowledgeScope(workspace_id, tuple(cfg.source_ids), tuple(cfg.document_ids)),
-        enabled_tools=tuple(cfg.enabled_tools),
+        enabled_tools=enabled,
         preview=True,
     )
     try:
@@ -402,9 +426,10 @@ async def preview_agent(
                     ctx,
                     platform_rules=PLATFORM_RULES,
                 ),
-                AGENT_TIMEOUT_S,
+                LEAD_TIMEOUT_S if extra else AGENT_TIMEOUT_S,
             )
         return {
+            "colleagues": [s for s in steps if s["event"] != "colleague_started"],
             **result.output.model_dump(),
             "sources": tool_sources_json(result.sources),
             "steps": [

@@ -22,6 +22,7 @@ export const createWorkspaceAgent = (id, input) => data(api.post(`${path(id)}/ag
 export const updateWorkspaceAgent = (id, agentId, input) => data(api.put(`${path(id)}/agents/${agentId}`, input))
 export const archiveWorkspaceAgent = (id, agentId) => api.delete(`${path(id)}/agents/${agentId}`)
 export const previewWorkspaceAgent = (id, configuration, message) => data(api.post(`${path(id)}/agents/preview`, { configuration, message }))
+export const getActivity = (id, days) => data(api.get(`${path(id)}/activity`, { params: { days } }))
 export const listConversations = id => data(api.get(`${path(id)}/conversations`))
 export const createConversation = (id, input) => data(api.post(`${path(id)}/conversations`, input))
 export const getConversation = (id, chatId) => data(api.get(`${path(id)}/conversations/${chatId}`))

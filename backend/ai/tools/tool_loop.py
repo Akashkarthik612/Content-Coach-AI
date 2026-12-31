@@ -163,6 +163,7 @@ class ToolCallingRunner:
             return _error_result(call, "unknown_tool", f"there is no tool named {call['name']!r}", ctx)
         try:
             timeout = max(self._tool_timeout_s, 60) if tool.name == "create_google_doc" else self._tool_timeout_s
+            timeout = (tool.metadata or {}).get("timeout_s", timeout)
             message = await asyncio.wait_for(tool.ainvoke(call), timeout)
         except ValidationError as exc:
             return _error_result(call, "invalid_input", _first_error(exc), ctx)
