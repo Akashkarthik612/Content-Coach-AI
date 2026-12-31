@@ -73,7 +73,7 @@ Single test: `pytest tests/unit/independent_agents/<file>.py::<test_name>`; by l
 | Cache | Redis |
 | Tracing | LangSmith |
 
-### Database (Supabase Postgres; Alembic head `0028`)
+### Database (Supabase Postgres; Alembic head `0033`)
 The model: a **user** attaches **knowledge sources**, the app generates **posts** from them, and each post's
 **analytics** are tracked regardless of platform. Read `backend/*/models.py` for exact columns.
 - `users`: account row keyed by the Supabase auth id. No password column; Supabase owns credentials (`0023`).
@@ -85,7 +85,7 @@ The model: a **user** attaches **knowledge sources**, the app generates **posts*
 - `linkedin_auth`: one per user. LinkedIn OAuth token and profile.
 - `agent_threads`: one row per independent-agent chat. `id` is the LangGraph `thread_id`; holds owner, agent (linkedin|reddit|x),
   title, `turn_count`, the `busy_until` lease and `last_message_at`.
-- Checkpoint tables (`checkpoints`, `checkpoint_*`) are created by `AsyncPostgresSaver.setup()` at startup, not by Alembic.
+- `workspace_message_reviews`: the one human decision (approve/reject/request_changes) on a chat draft or report; requested changes start the agent's revision in the same transaction (`chat.review_message`). Checkpoint tables (`checkpoints`, `checkpoint_*`) are created by `AsyncPostgresSaver.setup()` at startup, not by Alembic.
 - Knowledge store (`backend/knowledge/`, design in `Day_5.md`): `knowledge_sources` (one per connection: provider gdrive|upload,
   `config`, sync `cursor`, status) → `knowledge_documents` (one per file, `content_hash`, full normalized text in `body`, never embedded) → `knowledge_chunks` (text + `vector(768)`,
   `embedding_model` tag, HNSW cosine index). Children copy `user_id`/`source_id`; composite FKs keep the copies consistent.

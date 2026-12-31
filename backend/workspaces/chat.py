@@ -10,7 +10,7 @@ from sqlalchemy import select
 from backend.agents.models import AgentConfiguration
 from backend.ai.tools.sources import source_key
 from backend.workspaces.audiences import chat_access
-from backend.workspaces.models import ChatMessage, Conversation
+from backend.workspaces.models import ChatMessage, Conversation, MessageReview
 from backend.workspaces.runtime import (
     AGENT_TIMEOUT_S,
     attributed_history,
@@ -21,6 +21,7 @@ from backend.workspaces.runtime import (
 from backend.workspaces.service import fail, get_agent, member, require_agent_access, version_for
 
 logger = logging.getLogger(__name__)
+REVIEWABLE = ("draft", "report")
 MENTION = re.compile(r"^\s*@([a-z0-9][a-z0-9-]{1,29})(?![a-z0-9-])", re.IGNORECASE)
 
 
@@ -145,6 +146,29 @@ def start_turn(db, workspace_id, user_id, conversation_id, text, output_kind="an
     db.add_all([question, answer])
     db.flush()
     return answer.id, answer.attempt_id
+
+
+def review_message(db, workspace_id, user_id, conversation_id, message_id, body):
+    """Record the one decision on a draft. Requested changes start the agent's next turn
+    in the same transaction, so feedback is never saved without the revision it asks for."""
+    member(db, workspace_id, user_id)
+    # The conversation lock serializes reviewers with each other and with new turns.
+    chat = conversation(db, workspace_id, conversation_id, user_id, lock=True)
+    message = db.get(ChatMessage, message_id)
+    if message is None or message.conversation_id != chat.id:
+        fail(404, "message_not_found")
+    if message.role != "assistant" or message.status != "ok" or message.output_kind not in REVIEWABLE:
+        fail(422, "message_not_reviewable")
+    if db.get(MessageReview, message.id):
+        fail(409, "message_already_reviewed")
+    feedback = body.feedback.strip()
+    db.add(MessageReview(message_id=message.id, reviewed_by=user_id, action=body.action, feedback=feedback))
+    db.flush()
+    if body.action != "request_changes":
+        return None
+    agent = get_agent(db, workspace_id, message.agent_id)
+    text = f"@{agent.handle} Revise your {message.output_kind}: {feedback}"
+    return start_turn(db, workspace_id, user_id, chat.id, text, message.output_kind)
 
 
 def retry_turn(db, workspace_id, user_id, conversation_id):

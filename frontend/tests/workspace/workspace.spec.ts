@@ -64,7 +64,7 @@ for (const width of [1920, 1280, 1024]) {
     await expect(page.locator('.demo-request')).toBeInViewport()
     await expect(page.locator('.demo-activity')).not.toHaveAttribute('open')
     const geometry = await page.evaluate(() => ({ overflow: document.documentElement.scrollWidth > innerWidth, main: getComputedStyle(document.querySelector('.demo-main')!).backgroundColor, sidebar: getComputedStyle(document.querySelector('.demo-sidebar')!).backgroundColor, bar: getComputedStyle(document.querySelector('.demo-topbar')!).backgroundColor, type: getComputedStyle(document.querySelector('.demo-output')!).fontSize, font: getComputedStyle(document.querySelector('.demo-output')!).fontFamily }))
-    expect(geometry).toMatchObject({ overflow: false, main: 'rgb(255, 255, 255)', sidebar: 'rgb(245, 241, 234)', bar: 'rgb(245, 241, 234)', type: '16px' })
+    expect(geometry).toMatchObject({ overflow: false, main: 'rgb(250, 250, 250)', sidebar: 'rgb(242, 242, 244)', bar: 'rgb(250, 250, 250)', type: '16px' })
     expect(geometry.font).toContain('Inter Variable')
     const folder = process.env.DEMO_SCREENSHOT_DIR || resolve(process.cwd(), '../reports')
     mkdirSync(folder, { recursive: true })

@@ -201,6 +201,24 @@ class ChatMessage(Base):
     created_at = timestamp()
 
 
+class MessageReview(Base):
+    """The human decision on a draft or report. The primary key allows only one."""
+
+    __tablename__ = "workspace_message_reviews"
+    __table_args__ = (
+        CheckConstraint(
+            "action IN ('approve', 'request_changes', 'reject')", name="ck_workspace_message_review_action"
+        ),
+    )
+    message_id = Column(
+        UUID(as_uuid=True), ForeignKey("workspace_chat_messages.id", ondelete="CASCADE"), primary_key=True
+    )
+    reviewed_by = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
+    action = Column(Text, nullable=False)
+    feedback = Column(Text, nullable=False, default="", server_default="")
+    created_at = timestamp()
+
+
 class WorkflowRun(Base):
     __tablename__ = "workspace_workflow_runs"
     __table_args__ = (

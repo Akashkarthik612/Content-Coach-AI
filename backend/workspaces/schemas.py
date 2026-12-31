@@ -104,16 +104,19 @@ class WorkflowIn(Input):
         return self
 
 
-class ReviewIn(Input):
+class MessageReviewIn(Input):
     action: Literal["approve", "request_changes", "reject"]
     feedback: str = Field(default="", max_length=4000)
-    expected_revision: int = Field(ge=0)
 
     @model_validator(mode="after")
     def feedback_required(self):
         if self.action == "request_changes" and not self.feedback.strip():
             raise ValueError("Describe the changes needed.")
         return self
+
+
+class ReviewIn(MessageReviewIn):
+    expected_revision: int = Field(ge=0)
 
 
 class Fact(Input):
