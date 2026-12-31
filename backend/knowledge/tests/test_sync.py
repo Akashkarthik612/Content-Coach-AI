@@ -2,7 +2,7 @@
 (I9-I15, plus the edge cases found in the pre-coding review)."""
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import text
@@ -23,7 +23,7 @@ from backend.knowledge.sync import SyncService
 
 pytestmark = pytest.mark.integration
 
-T0 = datetime(2026, 10, 1, tzinfo=timezone.utc)
+T0 = datetime(2026, 10, 1, tzinfo=UTC)
 CONFIG = {"folder_ids": ["F"], "file_ids": []}
 
 

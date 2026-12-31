@@ -26,7 +26,7 @@ from collections import Counter
 from collections.abc import Callable
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
@@ -94,7 +94,7 @@ class SyncPoller:
         return max(0.0, self._cfg.interval_s - elapsed_s)
 
     async def run_tick(self) -> TickReport:
-        tick_id, started_at, t0 = uuid.uuid4(), datetime.now(timezone.utc), time.monotonic()
+        tick_id, started_at, t0 = uuid.uuid4(), datetime.now(UTC), time.monotonic()
         due = await asyncio.to_thread(self._list_due)
         counts = Counter(await asyncio.gather(*(self._run_one(d) for d in due)))
         report = TickReport(

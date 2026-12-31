@@ -1,7 +1,7 @@
 """IngestionPipeline against real Postgres with FakeEmbedder (I1-I8, plus the
 metadata-only touch for hash-equal files). No Gemini calls."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import func, select
@@ -14,7 +14,7 @@ from backend.knowledge.repository import KnowledgeRepository as Repo
 
 pytestmark = pytest.mark.integration
 
-T0 = datetime(2026, 10, 1, tzinfo=timezone.utc)
+T0 = datetime(2026, 10, 1, tzinfo=UTC)
 
 
 def section(i: int, word: str = "topic") -> str:

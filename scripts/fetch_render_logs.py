@@ -27,7 +27,7 @@ import re
 import sys
 import time
 from collections.abc import Iterator
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import httpx
@@ -52,12 +52,12 @@ def parse_since(value: str) -> timedelta:
 
 
 def parse_time(value: str) -> datetime:
-    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    parsed = datetime.fromisoformat(value)
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
 
 
 def iso(moment: datetime) -> str:
-    return moment.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+    return moment.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
 def cleanup(log_dir: Path, keep_days: float, now: float | None = None) -> list[Path]:
@@ -153,7 +153,7 @@ def main(argv: list[str] | None = None, transport: httpx.BaseTransport | None = 
     for path in cleanup(args.out_dir, args.keep_days):
         print(f"deleted old download {path.name}")
 
-    end = args.end or datetime.now(timezone.utc)
+    end = args.end or datetime.now(UTC)
     start = args.start or end - args.since
     args.out_dir.mkdir(parents=True, exist_ok=True)
     out = args.out_dir / f"{FILE_PREFIX}{args.service_id}_{end:%Y%m%d-%H%M%S}.log"
