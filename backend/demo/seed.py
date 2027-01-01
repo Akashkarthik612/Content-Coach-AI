@@ -43,7 +43,7 @@ async def seed(db: Session, embedder: Embedder) -> None:
     db.commit()
 
     source = KnowledgeRepository.create_source(
-        db, admin.id, "upload", "letoile-demo", "L'Etoile documents", {}
+        db, admin.id, "upload", "letoile-northwind", "L'Etoile documents", {}
     )
     pipeline = IngestionPipeline(KnowledgeRepository, embedder)
     paths = company.document_paths()
@@ -54,7 +54,7 @@ async def seed(db: Session, embedder: Embedder) -> None:
             title=path.stem,
             mime_type="text/markdown" if markdown else "text/plain",
         )
-        document = FetchedDocument(meta, path.read_text(encoding="utf-8"), "markdown" if markdown else "plain")
+        document = FetchedDocument(meta, company.document_text(path), "markdown" if markdown else "plain")
         result = await pipeline.ingest(db, admin.id, source.id, document)
         if result.status == "failed":
             raise RuntimeError(f"Could not load {meta.external_id}: {result.reason}")

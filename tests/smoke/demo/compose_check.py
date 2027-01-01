@@ -47,13 +47,13 @@ def ask(guide: dict) -> dict:
 
 def main() -> None:
     fake = fake_upstream.start(port=8090, host="0.0.0.0")
-    fake.reply_call("submit_answer", {"content": "Technical Support"})
+    fake.reply_call("submit_answer", {"content": "$6,480 a month"})
     try:
         compose("up", "--build", "-d")
         guide = wait_until_ready()
         assert '<div id="root">' in httpx.get(f"{URL}/demo").text, "the page is not served"
         answer = ask(guide)
-        assert (answer["status"], answer["content"]) == ("ok", "Technical Support"), answer
+        assert (answer["status"], answer["content"]) == ("ok", "$6,480 a month"), answer
         print("sample company: all checks passed")
     except Exception:
         compose("logs", "--tail", "100")
