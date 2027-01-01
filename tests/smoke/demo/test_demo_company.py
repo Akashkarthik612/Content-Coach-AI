@@ -39,10 +39,10 @@ def viewing(key):
     return {"X-User-Id": str(company.demo_id("person", key))}
 
 
-def test_the_script_runs_from_ticket_to_approval(demo, upstream):
-    answers = ["Technical Support. Escalate.", "Enable allow_shared_apps for Halden.", "Guten Tag Frau Vogel"]
+def test_the_script_runs_from_quote_to_approval(demo, upstream):
+    answers = ["$6,480 a month. Finance has to agree.", "$77,760 a year, above the margin floor.", "Hello Aster team"]
     for answer in answers:
-        upstream.reply_call("search_knowledge", {"query": "invalid_app"})
+        upstream.reply_call("search_knowledge", {"query": "Aster quote"})
         upstream.reply_call("submit_answer", {"content": answer})
     guide = demo.get("/api/demo").json()
     names = {p["id"]: p["name"] for p in guide["people"]}
@@ -50,43 +50,51 @@ def test_the_script_runs_from_ticket_to_approval(demo, upstream):
         headers = {"X-User-Id": step["person_id"]}
         body = {"message": step["prompt"], "output_kind": step["output"]}
         assert demo.post(f"{ROOM}/messages", json=body, headers=headers).status_code == 202
-    messages = demo.get(ROOM, headers=viewing("lucas")).json()["messages"]
+    messages = demo.get(ROOM, headers=viewing("jon")).json()["messages"]
     assert [m["status"] for m in messages] == ["ok"] * 6
-    assert [names[m["employee_id"]].split()[0] for m in messages[::2]] == ["Marie", "Lucas", "Marie"]
+    assert [names[m["employee_id"]].split()[0] for m in messages[::2]] == ["Mia", "Jon", "Mia"]
 
     assert [m["content"] for m in messages[1::2]] == answers
     assert all(m["sources"] for m in messages[1::2])
-    # The handoff the script is about: Support is given engHelp's answer, not an "omitted" note.
+    # The handoff the script is about: Sales Desk is given Finance's answer, not an "omitted" note.
     assert answers[1] in json.dumps(upstream.requests[-1].body)
 
     draft = messages[-1]
     assert draft["output_kind"] == "draft"
     review = demo.post(
-        f"{ROOM}/messages/{draft['id']}/review", json={"action": "approve"}, headers=viewing("marie")
+        f"{ROOM}/messages/{draft['id']}/review", json={"action": "approve"}, headers=viewing("mia")
     )
     assert review.status_code == 200
-    assert demo.get(ROOM, headers=viewing("marie")).json()["awaiting_review"] is False
+    assert demo.get(ROOM, headers=viewing("mia")).json()["awaiting_review"] is False
 
 
 def test_each_person_sees_only_their_chats_and_agents(demo):
-    assert demo.get(ROOM, headers=viewing("ines")).status_code == 404
-    agents = {a["handle"]: a for a in demo.get(f"{BASE}/agents", headers=viewing("ines")).json()}
-    assert [h for h, a in agents.items() if a["can_use"]] == ["localization"]
+    assert demo.get(ROOM, headers=viewing("maya")).status_code == 404
+    agents = {a["handle"]: a for a in demo.get(f"{BASE}/agents", headers=viewing("maya")).json()}
+    assert [h for h, a in agents.items() if a["can_use"]] == ["guests", "logistics", "operations", "staffing"]
 
 
 def test_agents_get_the_documents_the_script_relies_on(demo):
-    titles = {d["id"]: d["title"] for d in demo.get(f"{BASE}/knowledge", headers=viewing("marie")).json()["documents"]}
+    titles = {d["id"]: d["title"] for d in demo.get(f"{BASE}/knowledge", headers=viewing("anna")).json()["documents"]}
     assert len(titles) == len(company.document_paths())
     may_read = {
         a["handle"]: {titles[i] for i in a["document_ids"]}
-        for a in demo.get(f"{BASE}/agents", headers=viewing("marie")).json()
+        for a in demo.get(f"{BASE}/agents", headers=viewing("anna")).json()
     }
-    assert may_read["enghelp"] <= may_read["support"]
-    assert not may_read["localization"] & {"crm_accounts", "account_notes_halden", "support_tickets_week50"}
+    assert may_read["finance"] <= may_read["salesdesk"]
+    sales = {"sales_pipeline", "price_book", "aster_renewal_plan", "revenue_pulse_december_2026"}
+    assert sales <= may_read["salesdesk"]
+    assert not may_read["operations"] & sales
+
+
+def test_the_licence_credit_stays_in_the_files_but_out_of_search():
+    for path in company.document_paths():
+        assert "Vstorm" in path.read_text(encoding="utf-8"), path
+        assert "AgenticOS" not in company.document_text(path), path
 
 
 def test_restart_embeds_nothing_and_keeps_edits(demo, db, upstream):
-    agent = db.scalar(select(AgentConfiguration).where(AgentConfiguration.handle == "support"))
+    agent = db.scalar(select(AgentConfiguration).where(AgentConfiguration.handle == "salesdesk"))
     agent.description = "Edited in the builder"
     db.commit()
     upstream.embeddings.reset()
@@ -102,7 +110,7 @@ def test_only_sample_people_are_accepted_and_only_by_the_demo_app(demo, make_use
     assert demo.get(BASE, headers={"X-User-Id": str(make_user())}).status_code == 401
     assert get_current_user not in main.app.dependency_overrides
     with TestClient(main.app) as product:
-        assert product.get(BASE, headers=viewing("marie")).status_code == 401
+        assert product.get(BASE, headers=viewing("anna")).status_code == 401
         assert product.get("/api/demo").status_code == 404
 
 

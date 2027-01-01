@@ -1,14 +1,16 @@
 """Who works at L'Etoile, which agents they have, and the script to try.
 
-L'Etoile is fictional: every person, customer and number is invented.
+L'Etoile is fictional: every person, customer and number is invented. The data is
+AgenticOS's demo company, renamed (Apache-2.0, see README.md in this folder).
 """
 
 from dataclasses import dataclass
 from pathlib import Path
 from uuid import UUID, uuid5
 
-NAMESPACE = UUID("6f1c2f0e-6a53-4f0f-9a7e-4c4574f1e000")
+NAMESPACE = UUID("0d9a3c52-7b1e-4c68-8f2d-51e70a5e0001")
 DOCUMENTS = Path(__file__).parent / "letoile"
+CREDIT_MARK = "\n---\nSource: demo data from AgenticOS"
 
 
 def demo_id(kind: str, key: str) -> UUID:
@@ -17,9 +19,9 @@ def demo_id(kind: str, key: str) -> UUID:
 
 
 WORKSPACE_ID = demo_id("workspace", "letoile")
-CONVERSATION_ID = demo_id("conversation", "v4.2")
-CONVERSATION_TITLE = "v4.2 incident at Halden"
-CONVERSATION_TEAMS = ("Customer Support", "Engineering")
+CONVERSATION_ID = demo_id("conversation", "aster-renewal")
+CONVERSATION_TITLE = "Aster renewal"
+CONVERSATION_TEAMS = ("Sales", "Finance")
 
 
 @dataclass(frozen=True)
@@ -42,7 +44,7 @@ class Agent:
     team: str
     description: str
     instructions: str
-    documents: tuple[str, ...]  # folders ("02_support") or single files, relative to DOCUMENTS
+    documents: tuple[str, ...]  # folders ("sales") or single files, relative to DOCUMENTS
     asks_others: bool = False
 
 
@@ -57,91 +59,112 @@ class Step:
     view: str = "chat"  # or "overview"
 
 
+# The names, teams and roles come from AgenticOS. "Leadership" is ours: it holds the two
+# agents only the owner should use.
 PEOPLE = (
-    Person("marie", "Marie Dubois", "Customer Support", role="admin"),
-    Person("lucas", "Lucas Martin", "Engineering"),
-    Person("ines", "Ines Moreau", "Marketing"),
-    Person("jonas", "Jonas Weber", "Sales"),
-    Person("karim", "Karim Benali", "Data"),
     Person(
-        "claire", "Claire Lambert", "Leadership", also_in=("Customer Support", "Engineering", "Sales", "Data")
+        "anna",
+        "Anna Reed",
+        "Leadership",
+        role="admin",
+        also_in=("Sales", "Finance", "Operations", "Engineering"),
     ),
+    Person("jon", "Jon Lee", "Finance"),
+    Person("mia", "Mia Chen", "Sales"),
+    Person("maya", "Maya Lewis", "Operations"),
+    Person("peter", "Peter Collins", "Engineering"),
 )
 
 # An agent only sees an earlier answer if it may read every document behind it.
-# Support therefore reads everything engHelp reads, or it could not use engHelp's
-# answer. The INC-0412 postmortem is given to no agent for the same reason.
-_INCIDENT_DOCUMENTS = (
-    "00_company",
-    "01_engineering/release_notes_v4.2.md",
-    "01_engineering/runbook_api_400_errors.md",
-    "01_engineering/api_reference_telemetry.md",
-    "01_engineering/aws_cloudwatch_telemetry_api_2026-12-07.txt",
-    "02_support/support_tickets_week50.md",
+# Sales Desk therefore reads everything Finance Analyst reads, or it could not
+# use Finance's answer in the shared chat.
+_FINANCE_DOCUMENTS = (
+    "company",
+    "finance",
+    "sales/price_book.md",
+    "sales/sales_pipeline.md",
+    "sales/aster_renewal_plan.md",
+    "sales/revenue_pulse_december_2026.md",
 )
 
+# AgenticOS has two more agents, App Builder and Engineering. They publish apps and
+# change code, which Honne can't do, so they are left out instead of faked.
 AGENTS = (
     Agent(
-        "support",
-        "Support",
-        "Customer Support",
-        "Sorts tickets, flags escalations and drafts replies.",
-        "Triage tickets into the playbook queues, flag escalations with the rule they match, and draft "
-        "replies in the customer's language from our templates.",
-        (
-            *_INCIDENT_DOCUMENTS,
-            "02_support",
-            "03_sales/crm_accounts.md",
-            "06_finance/invoice_register_december_2026.md",
-        ),
-    ),
-    Agent(
-        "enghelp",
-        "engHelp",
-        "Engineering",
-        "Finds the cause of an error in logs, release notes and runbooks.",
-        "When someone pastes an error, find the cause in logs, release notes and runbooks, then give the "
-        "fix today, the permanent fix and its date.",
-        _INCIDENT_DOCUMENTS,
-    ),
-    Agent(
-        "localization",
-        "Localization",
-        "Marketing",
-        "Translates and adapts content with the brand guide.",
-        "Translate and adapt content using the brand guide and its glossary: formal Sie in German, "
-        "approved taglines, never translate product names.",
-        ("00_company", "04_marketing"),
-    ),
-    Agent(
-        "salesanalyst",
-        "SalesAnalyst",
+        "salesdesk",
+        "Sales Desk",
         "Sales",
-        "Briefs reps on accounts and scores leads.",
-        "Brief reps on accounts, score leads with the ICP rubric, give rep coaching from scorecards, and "
-        "draft proposals from past wins.",
-        (
-            "00_company",
-            "03_sales",
-            "02_support/support_tickets_week50.md",
-            "01_engineering/release_notes_v4.2.md",
-        ),
+        "Prepares quotes and proposals for customers like Aster.",
+        "You prepare quotes, proposals and customer emails from the price book and the pipeline. Show how "
+        "each price is calculated, and say when a discount needs Finance.",
+        (*_FINANCE_DOCUMENTS, "sales", "legal/aster_service_agreement.md"),
     ),
     Agent(
-        "analyst",
-        "Analyst",
-        "Data",
-        "Answers data questions with the official metric definitions.",
-        "Answer data questions from our KPI and finance documents using the official metric definitions; "
-        "say when a period is partial and flag non-standard metrics.",
-        (
-            "00_company",
-            "05_data",
-            "06_finance",
-            "03_sales/sales_report_november_2026.md",
-            "04_marketing/q4_campaign_results.md",
-            "02_support/support_tickets_week50.md",
-        ),
+        "finance",
+        "Finance Analyst",
+        "Finance",
+        "Matches invoices to payments, flags duplicates and prices quotes.",
+        "You check supplier invoices against the payments run, and price customer quotes from the price book. "
+        "Flag an exact match as a possible duplicate and never approve a payment yourself.",
+        _FINANCE_DOCUMENTS,
+    ),
+    Agent(
+        "legal",
+        "Legal",
+        "Leadership",
+        "Answers contract questions from the signed agreements, quoting the clause.",
+        "You answer questions about L'Etoile's customer and supplier contracts. Quote the clause and section "
+        "you rely on, and say when an agreement is unsigned or superseded.",
+        ("company", "legal"),
+    ),
+    Agent(
+        "operations",
+        "Operations",
+        "Operations",
+        "Reports on the yards: tonnage, pickups and overdue jobs.",
+        "You write the morning operations report from the yard, shipment and job documents.",
+        ("company", "operations"),
+    ),
+    Agent(
+        "logistics",
+        "Logistics",
+        "Operations",
+        "Finds earlier pickup slots and compares haulage rates.",
+        "You answer questions about pickups, deliveries and haulage. Offer the earliest slot that fits, and "
+        "say that a person still has to book it.",
+        ("company", "operations"),
+    ),
+    Agent(
+        "staffing",
+        "Staffing",
+        "Operations",
+        "Knows the staff roster, shifts and who is free when.",
+        "You plan shifts from the staff roster. Name the person, the shift and why they fit.",
+        ("company", "people"),
+    ),
+    Agent(
+        "guests",
+        "Guest services",
+        "Operations",
+        "Answers Haven hotel guests: breakfast, rooms and the spa.",
+        "You answer Haven's guests from the guest guide and the hotel website. Be brief and friendly.",
+        ("guests",),
+    ),
+    Agent(
+        "production",
+        "Production",
+        "Engineering",
+        "Finds the current revision of a drawing or part.",
+        "You answer from the drawing index. Always give the revision letter and the date it was released.",
+        ("company", "production"),
+    ),
+    Agent(
+        "construction",
+        "Construction",
+        "Engineering",
+        "Tracks site surveys, inspections and what is overdue.",
+        "You track L'Etoile's construction jobs and say plainly what is late and why.",
+        ("company", "operations/yard_operations_report.md"),
     ),
     # Reads almost nothing itself. It can only ask agents the person using it may use.
     Agent(
@@ -149,66 +172,69 @@ AGENTS = (
         "Chief of Staff",
         "Leadership",
         "Splits a request across the specialists and writes one brief.",
-        "Prepare short briefs for leadership. Ask the specialists for the parts they own, then combine their "
-        "findings: what we know, what is still open and what to say. Name the agent behind each finding, and "
+        "You hand work to the right specialists and combine their findings into a short brief: where it "
+        "stands, what is still open and what a person has to decide. Name the agent behind each finding, and "
         "point out anything they disagree on.",
-        ("00_company",),
+        ("company",),
         asks_others=True,
     ),
 )
 
 STEPS = (
     Step(
-        "Marie sorts an angry ticket",
-        "marie",
-        "It names the queue and the escalation rule, with the documents it used.",
-        "@support Which queue does T-2205 go to, and should we escalate it?",
+        "Mia prices a discount",
+        "mia",
+        "It works out $6,480 a month from the price book, and finds that over 5% off needs Finance.",
+        "@salesdesk Aster wants 160 seats on the Team plan at 10% off. What would they pay per month, and who "
+        "has to agree?",
     ),
     Step(
-        "Lucas asks for the cause",
-        "lucas",
-        "Same chat, another person and another agent. It finds the workaround and the date of the fix.",
-        '@enghelp Halden gets "Unknown app_id" since our update. Why, and how do we fix it today?',
+        "Jon checks the quote",
+        "jon",
+        "Same chat, another person and another agent. It gives the yearly total and the rules.",
+        "@finance Check the Aster quote before it goes out: 160 Team seats at 10% off for 12 months. What is it "
+        "per month and per year, and which rules apply?",
     ),
     Step(
-        "Marie turns the answer into a reply",
-        "marie",
-        "Support builds on engHelp's answer and drafts the reply in German.",
-        "@support Using engHelp's answer above, draft the reply to Katrin Vogel at Halden in German.",
+        "Mia turns the answer into an email",
+        "mia",
+        "Sales Desk builds on Finance's answer and drafts the quote.",
+        "@salesdesk Using Finance's answer above, draft the quote email to Aster's procurement team for a "
+        "12-month term.",
         output="draft",
     ),
     Step(
-        "Marie approves the draft",
-        "marie",
+        "Mia approves the draft",
+        "mia",
         "Approve it, or reject it with feedback and watch the agent revise. The decision is recorded.",
     ),
     Step(
-        "Lucas asks for a drawing",
-        "lucas",
-        "engHelp draws the flow from the release notes and the runbook. You can download it.",
-        "@enghelp Draw what happens since v4.2 when a request arrives with an app_id from another workspace, "
-        "including the workaround.",
+        "Jon asks for a drawing",
+        "jon",
+        "Finance Analyst draws the steps from the invoice guide. You can download the drawing.",
+        "@finance Draw how we check a supplier invoice, from the moment it arrives to the decision, including "
+        "what happens with a possible duplicate.",
         output="diagram",
     ),
     Step(
-        "Claire gets one brief from three agents",
-        "claire",
+        "Anna gets one brief from three agents",
+        "anna",
         "Chief of Staff asks the specialists at the same time. Open each name to see what it added.",
-        "@chief Prepare me for Friday's renewal call with Halden: where the incident stands, what we still owe "
-        "them, and what the contract is worth.",
+        "@chief Prepare Monday's brief on the Aster renewal. Ask Sales Desk about the deal, Finance Analyst "
+        "about money and invoices, and Legal about the notice period.",
         shared=False,
     ),
     Step(
-        "Marie sees her day on one screen",
-        "marie",
+        "Anna sees the day on one screen",
+        "anna",
         "What agents finished, what it cost and what is waiting for a decision.",
         view="overview",
     ),
     Step(
-        "Ines asks for sales data",
-        "ines",
-        "Localization has no sales documents, so it should say it can't find the answer.",
-        "@localization What is Halden's ARR and when do they renew?",
+        "Maya asks for sales data",
+        "maya",
+        "Operations has no sales documents, so it should say it can't find the answer.",
+        "@operations What does Aster pay per month, and what discount did they get?",
         shared=False,
     ),
 )
@@ -220,6 +246,11 @@ def person(key: str) -> Person:
 
 def document_paths() -> list[Path]:
     return sorted(p for p in DOCUMENTS.rglob("*") if p.is_file())
+
+
+def document_text(path: Path) -> str:
+    """The document without its licence credit, which would only add noise to search."""
+    return path.read_text(encoding="utf-8").split(CREDIT_MARK)[0]
 
 
 def external_id(path: Path) -> str:

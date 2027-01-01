@@ -8,7 +8,7 @@ from backend.demo import company
 from tests.smoke.demo.test_demo_company import BASE, ROOM, demo, viewing  # noqa: F401 - fixture
 from tests.smoke.fake_upstream import call_reply
 
-QUESTION = "@chief Prepare me for Friday's call with Halden."
+QUESTION = "@chief Prepare Monday's brief on the Aster renewal."
 
 
 def play(upstream, asks, broken=()):
@@ -16,12 +16,12 @@ def play(upstream, asks, broken=()):
 
     def reply(body):
         text = json.dumps(body, ensure_ascii=False)
-        if "Prepare short briefs for leadership" not in text:
+        if "You hand work to the right specialists" not in text:
             who = next(a.handle for a in company.AGENTS if a.instructions[:40] in text)
             if who in broken:
                 return 400, {"error": {"code": 400, "message": "bad", "status": "INVALID_ARGUMENT"}}
             if "functionResponse" not in text:
-                return 200, call_reply("search_knowledge", {"query": "Halden"})
+                return 200, call_reply("search_knowledge", {"query": "Aster"})
             return 200, call_reply("submit_answer", {"content": f"finding of {who}"})
         if "functionResponse" not in text:
             return 200, call_reply("ask_agents", {"asks": [{"agent": a, "task": f"Part for {a}"} for a in asks]})
@@ -31,7 +31,7 @@ def play(upstream, asks, broken=()):
 
 
 def new_chat(client, who):
-    return client.post(f"{BASE}/conversations", json={"title": "Halden"}, headers=viewing(who)).json()["id"]
+    return client.post(f"{BASE}/conversations", json={"title": "Aster"}, headers=viewing(who)).json()["id"]
 
 
 def ask(client, who, chat, text=QUESTION):
@@ -45,23 +45,23 @@ def events(message, name):
 
 
 def test_the_brief_shows_what_each_colleague_added(demo, upstream):  # noqa: F811
-    play(upstream, ["support", "@engHelp", "salesanalyst"])
-    chat = new_chat(demo, "claire")
-    message = ask(demo, "claire", chat)
+    play(upstream, ["salesdesk", "@Finance", "legal"])
+    chat = new_chat(demo, "anna")
+    message = ask(demo, "anna", chat)
     assert (message["status"], message["content"]) == ("ok", "The brief")
-    assert list(events(message, "colleague_started")) == ["support", "enghelp", "salesanalyst"]
+    assert list(events(message, "colleague_started")) == ["salesdesk", "finance", "legal"]
     answered = events(message, "colleague_answered")
     assert {h: s["content"] for h, s in answered.items()} == {
-        h: f"finding of {h}" for h in ("support", "enghelp", "salesanalyst")
+        h: f"finding of {h}" for h in ("salesdesk", "finance", "legal")
     }
-    assert answered["support"]["task"] == "Part for support"
+    assert answered["salesdesk"]["task"] == "Part for salesdesk"
     # The brief keeps every colleague's sources, and the total includes their tokens.
     cited = {s["document_id"] for a in answered.values() for s in a["sources"]}
     assert cited and cited <= {s["document_id"] for s in message["sources"]}
     assert message["usage"]["total_tokens"] > sum(a["tokens"] for a in answered.values())
 
     # Its own brief is still readable to the lead on the next turn.
-    ask(demo, "claire", chat, "@chief Make it shorter.")
+    ask(demo, "anna", chat, "@chief Make it shorter.")
     follow_up = next(r for r in reversed(upstream.requests) if "Make it shorter" in json.dumps(r.body))
     assert "The brief" in json.dumps(follow_up.body)
 
@@ -72,23 +72,23 @@ def test_a_lead_only_reaches_agents_the_person_may_use(demo, upstream, db):  # n
     chief = db.query(AgentConfiguration).filter_by(handle="chief").one()
     chief.team_id = None  # everyone may use the lead
     db.commit()
-    play(upstream, ["salesanalyst", "localization"])
-    message = ask(demo, "ines", new_chat(demo, "ines"))
-    assert set(events(message, "colleague_answered")) == {"localization"}
-    assert "salesanalyst" not in json.dumps(upstream.requests[0].body).lower()
+    play(upstream, ["legal", "operations"])
+    message = ask(demo, "maya", new_chat(demo, "maya"))
+    assert set(events(message, "colleague_answered")) == {"operations"}
+    assert "legal" not in json.dumps(upstream.requests[0].body).lower()
 
 
 def test_one_colleague_failing_keeps_the_others(demo, upstream):  # noqa: F811
-    play(upstream, ["support", "enghelp"], broken=("enghelp",))
-    message = ask(demo, "claire", new_chat(demo, "claire"))
+    play(upstream, ["salesdesk", "finance"], broken=("finance",))
+    message = ask(demo, "anna", new_chat(demo, "anna"))
     assert message["status"] == "ok"
-    assert set(events(message, "colleague_answered")) == {"support"}
-    assert events(message, "colleague_failed")["enghelp"]["error_code"] == "agent_execution_failed"
+    assert set(events(message, "colleague_answered")) == {"salesdesk"}
+    assert events(message, "colleague_failed")["finance"]["error_code"] == "agent_execution_failed"
 
 
 def test_colleagues_cannot_ask_colleagues(demo, upstream):  # noqa: F811
-    play(upstream, ["support"])
-    ask(demo, "claire", new_chat(demo, "claire"))
+    play(upstream, ["salesdesk"])
+    ask(demo, "anna", new_chat(demo, "anna"))
     declared = [
         {f["name"] for t in r.body.get("tools", []) for f in t.get("functionDeclarations", [])}
         for r in upstream.requests
@@ -97,15 +97,15 @@ def test_colleagues_cannot_ask_colleagues(demo, upstream):  # noqa: F811
     assert all("ask_agents" not in names for names in declared if names != declared[0])
 
 
-@pytest.mark.parametrize(("who", "finished"), [("claire", 1), ("marie", 0)])
+@pytest.mark.parametrize(("who", "finished"), [("anna", 1), ("jon", 0)])
 def test_the_day_counts_only_what_the_person_may_open(demo, upstream, who, finished):  # noqa: F811
-    play(upstream, ["support"])
-    ask(demo, "claire", new_chat(demo, "claire"))
+    play(upstream, ["salesdesk"])
+    ask(demo, "anna", new_chat(demo, "anna"))
     day = demo.get(f"{BASE}/activity", headers=viewing(who)).json()
     assert (day["finished"], len(day["items"]), day["failed"]) == (finished, finished, 0)
     assert (day["cost_usd"] > 0) == bool(finished) and not day["cost_is_partial"]
     if finished:
-        assert day["items"][0]["helpers"] == ["support"]
+        assert day["items"][0]["helpers"] == ["salesdesk"]
         assert day["items"][0]["request"] == QUESTION
         assert day["agents"][0]["handle"] == "chief"
     assert demo.get(f"{BASE}/activity?days=31", headers=viewing(who)).status_code == 422

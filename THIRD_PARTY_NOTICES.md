@@ -32,3 +32,9 @@ NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FO
 OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
+
+## AgenticOS (demo data)
+
+The sample company in `backend/demo/letoile/` is adapted from the demo company of
+[AgenticOS](https://github.com/vstorm-co/agenticos), Copyright 2026 Vstorm, Apache License 2.0. Their licence and
+notice are in `backend/demo/licenses/`, and `backend/demo/README.md` lists what we changed.
